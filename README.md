@@ -4,14 +4,14 @@ XM Gatekeeper verifies people joining an Ingress Telegram group. New members sta
 
 | Welcome · English | Faction question · 繁體中文 | Browser check · 简体中文 |
 | --- | --- | --- |
-| <img src="docs/screenshots/home.png" width="245" alt="Welcome page with English selected"> | <img src="docs/screenshots/faction.png" width="245" alt="Traditional Chinese faction question with four numbered answers"> | <img src="docs/screenshots/cap.png" width="245" alt="Simplified Chinese browser verification with the Cap widget"> |
+| <img src="docs/screenshots/home.png" width="245" alt="Welcome page with English selected"> | <img src="docs/screenshots/faction.png" width="245" alt="Traditional Chinese faction question with a faction emblem and a text entry field"> | <img src="docs/screenshots/cap.png" width="245" alt="Simplified Chinese browser verification with the Cap widget"> |
 
 These mobile screenshots show the Mini App with synthetic Telegram sessions. The Traditional Chinese interface uses Hong Kong wording. It addresses agents as **探員** and uses **玩家** when describing gameplay. [Enlightened Hong Kong](https://t.me/s/ENLHK) · [Hong Kong Resistance](https://hkresistance.com/?hl=zh)
 
 ## Joining a group
 
 1. Tap **Verify** in the bot’s message. The language selector offers **简体中文**, **繁體中文** and **English**.
-2. Answer the question about playable Ingress factions, then complete the browser check. The Mini App waits for the first picture to be ready before returning you to Telegram.
+2. Type the English name shown with the randomly drawn faction emblem (Resistance or Enlightened), then complete the browser check. The Mini App waits for the first picture to be ready before returning you to Telegram.
 3. Choose the matching panel **A–F**. The bot uses item-function questions where the image bank supports them. The language buttons below the board let you switch languages without spending an attempt.
 
 | How you arrive | Where you answer | When you can participate |

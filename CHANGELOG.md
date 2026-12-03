@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.5
+
+- The Mini App draws a Resistance or Enlightened emblem for each verification. Type the English name shown beside the emblem to continue.
 
 - Select English, Simplified Chinese or Traditional Chinese in the Mini App and with `/language` in private chat. Picture questions and administrator messages use the saved personal preference.
 - Administrator alerts are translated for each recipient. Switching languages keeps the current verification attempt and deadline.

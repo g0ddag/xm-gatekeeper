@@ -26,7 +26,7 @@
     },
     "apps/bot": {
       "name": "@guard/bot",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "dependencies": {
         "@guard/assets": "workspace:*",
         "@guard/captcha": "workspace:*",
@@ -39,14 +39,14 @@
     },
     "packages/assets": {
       "name": "@guard/assets",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "dependencies": {
         "@guard/core": "workspace:*",
       },
     },
     "packages/captcha": {
       "name": "@guard/captcha",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "dependencies": {
         "@guard/core": "workspace:*",
         "sharp": "0.35.5",
@@ -54,18 +54,18 @@
     },
     "packages/core": {
       "name": "@guard/core",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
     },
     "packages/database": {
       "name": "@guard/database",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "dependencies": {
         "@guard/core": "workspace:*",
       },
     },
     "packages/i18n": {
       "name": "@guard/i18n",
-      "version": "0.1.0-alpha.4",
+      "version": "0.1.0-alpha.5",
       "dependencies": {
         "@guard/core": "workspace:*",
       },

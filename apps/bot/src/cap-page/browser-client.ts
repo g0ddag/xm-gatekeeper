@@ -15,7 +15,7 @@ function mountCapPage(base: string): void {
     CAP_PAKO_URL?: string;
     CAP_CUSTOM_FETCH?: (url: string, options?: RequestInit) => Promise<Response>;
   }
-  interface Session { locale?: string; needsFactionAnswer?: boolean; passed?: boolean; ticket?: string; returnUrl?: string }
+  interface Session { locale?: string; needsFactionAnswer?: boolean; emblem?: string; displayName?: string; passed?: boolean; ticket?: string; returnUrl?: string }
   interface PictureStatus { state: 'waiting' | 'ready' | 'review' | 'finished' | 'removed'; returnUrl?: string }
 
   const browser = window as unknown as CapBrowser;
@@ -57,7 +57,9 @@ function mountCapPage(base: string): void {
     "Open this check using the Verify button in your group or the bot.": ["請在群組或與機械人的對話中按「開始驗證」。", "请点选群组或机器人对话中的验证按钮开始。"],
     "Verification is busy. Please return to Telegram and try again shortly.": ["系統繁忙，請返回 Telegram，稍後再試。", "目前验证繁忙，请返回 Telegram 并稍后再试。"],
     "This check expired or does not belong to your account. Return to the bot to continue.": ["這次驗證已過期，或是為其他帳戶而設。請返回 Telegram 重新開始驗證。", "此验证已逾时或不属于你的账号。请返回机器人对话继续。"],
-    "How many playable factions are there in Ingress?": ["Ingress 玩家可以加入多少個陣營？", "Ingress 有多少个可供玩家选择的阵营？"],
+    "Type the faction name shown below.": ["請照樣輸入以下陣營的英文名稱。", "请按下方示例输入阵营的英文名称。"],
+    "Faction name": ["陣營名稱", "阵营名称"],
+    "Submit answer": ["提交答案", "提交答案"],
     "Incorrect answer. Try again.": ["答錯了，請再試一次。", "答案有误，请再试一次。"],
     "Please reopen verification from Telegram.": ["請從 Telegram 重新開啟驗證。", "请从 Telegram 重新开启验证。"],
     "Browser check complete. Preparing your picture question…": ["瀏覽器檢查已完成，正在準備圖片題…", "浏览器检查已完成，正在准备图片题…"],
@@ -177,21 +179,46 @@ function mountCapPage(base: string): void {
         renderLanguage();
       }
       while (session.needsFactionAnswer) {
-        setState('How many playable factions are there in Ingress?');
-        element('progress').hidden = true;
-        const factions = await new Promise<string>(resolve => {
-          const check = element('check');
-          check.replaceChildren();
-          for (const value of ['1','2','3','4']) {
-            const button = document.createElement('button');
-            button.textContent = value;
-            button.onclick = () => { check.replaceChildren(); resolve(value); };
-            check.append(button);
-          }
+        setState('Type the faction name shown below.');
+        const emblem = session.emblem;
+        const displayName = session.displayName;
+        if (!emblem || !displayName) throw new Error('Please reopen verification from Telegram.');
+        const factionName = await new Promise<string>(resolve => {
+          const form = document.createElement('form');
+          const image = document.createElement('img');
+          image.src = base + '/' + emblem;
+          image.alt = '';
+          const name = document.createElement('strong');
+          name.textContent = displayName;
+          name.id = 'faction-example';
+          const prompt = document.createElement('label');
+          prompt.id = 'faction-prompt';
+          prompt.htmlFor = 'faction-name';
+          const input = document.createElement('input');
+          input.id = prompt.htmlFor;
+          input.setAttribute('aria-describedby', name.id);
+          input.required = true;
+          input.maxLength = 32;
+          input.autocomplete = 'off';
+          input.spellcheck = false;
+          const button = document.createElement('button');
+          button.id = 'faction-submit';
+          form.append(image, name, prompt, input, button);
+          element('check').replaceChildren(form);
+          label(prompt.id, 'Faction name');
+          label(button.id, 'Submit answer');
+          form.onsubmit = event => {
+            event.preventDefault();
+            if (!input.value.trim()) { input.focus(); return; }
+            labels.delete(prompt.id);
+            labels.delete(button.id);
+            form.remove();
+            resolve(input.value);
+          };
         });
         await languageWrite;
         const reply = await request(base + '/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...identity, locale, explicitLanguage: explicitlyChanged, factions }) });
+          body: JSON.stringify({ ...identity, locale, explicitLanguage: explicitlyChanged, factionName }) });
         if (!reply.ok) throw new Error('Please reopen verification from Telegram.');
         session = await reply.json() as Session;
         if (session.needsFactionAnswer) label('guidance', 'Incorrect answer. Try again.');

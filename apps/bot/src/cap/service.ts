@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { generateChallenge, validateChallenge, type ValidateChallengeBody } from 'capjs-core';
 import { isLocale, log, type Clock, type Config, type Locale } from '@guard/core';
 import type { CapRepository, CapRequest } from '@guard/database';
@@ -70,7 +71,11 @@ export class CapService {
       this.kickDelivery();
       return { body: { passed: true, ...language, ...this.pictureState(body.requestId) } };
     }
-    if (body.factions !== '2') return { body: { needsFactionAnswer: true, ...language } };
+    const draw = createHmac('sha256', this.config.cap!.secret).update('faction:' + body.requestId).digest()[0]! % 2;
+    const expected = draw === 0 ? 'Resistance' : 'Enlightened';
+    if (typeof body.factionName !== 'string' || body.factionName.trim().toLowerCase() !== expected.toLowerCase()) {
+      return { body: { needsFactionAnswer: true, displayName: expected, emblem: 'emblem-' + draw + '.png', ...language } };
+    }
     return { body: { ticket: this.store.issueCapTicket(body.requestId, userId, now) } };
   }
 

@@ -17,6 +17,8 @@ export function capHandler(config: Config, store: CapRepository, verification: C
   const uploads = new CapacityPool(32), checks = new CapacityPool(4);
   const widgetDir = dirname(import.meta.resolve('cap-widget').replace(/^file:\/\//, ''));
   const assets: Record<string, { path: string; type: string }> = {
+    '/emblem-0.png': { path: join(import.meta.dir, 'cap/emblem-0.png'), type: 'image/png' },
+    '/emblem-1.png': { path: join(import.meta.dir, 'cap/emblem-1.png'), type: 'image/png' },
     '/widget.js': { path: join(widgetDir, 'cap.min.js'), type: 'application/javascript' },
     '/hashwx.wasm': { path: import.meta.resolve('@cap.js/wasm/browser/hashwx.wasm').replace(/^file:\/\//, ''), type: 'application/wasm' },
     '/pako.js': { path: join(dirname(import.meta.resolve('pako').replace(/^file:\/\//, '')), 'pako_inflate.min.js'), type: 'application/javascript' },

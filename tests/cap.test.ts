@@ -178,13 +178,19 @@ describe('Cap before picture verification',()=>{
   const config:Config={botToken:BOT_TOKEN,databasePath:h.dbPath,assetsDir:ASSETS_DIR,boardTempDir:h.boardDir,maxActiveSessions:200,maxOutboxPending:500,maxRenderQueue:20,logLevel:'error',cap:{publicUrl:'https://guard.example/guard/verify',secret:'x'.repeat(32)}};
   const handler=capHandler(config,h.store,h.v,h.clock);
   const post=(path:string,body:unknown,tk?:string)=>new Request(config.cap!.publicUrl+path,{method:'POST',headers:{origin:'https://guard.example','Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},body:JSON.stringify(body)});
-  for(const path of ['','/widget.js','/hashwx.wasm','/pako.js']) {
+  for(const path of ['','/widget.js','/hashwx.wasm','/pako.js','/emblem-0.png','/emblem-1.png']) {
    const response=await handler(new Request(config.cap!.publicUrl+path));expect(response!.status).toBe(200);expect((await response!.arrayBuffer()).byteLength).toBeGreaterThan(100);
   }
   expect((await handler(post('/session',{initData:signed(OWNER),requestId:r.id})))!.status).toBe(403);
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_wrong'),requestId:r.id})))!.status).toBe(403);
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_'+r.id),requestId:r.id})))!.status).toBe(200);
-  expect(await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'3'})))!.json()).toEqual({needsFactionAnswer:true});
+  const answer = async (fields: Record<string,string>) => (await handler(post('/session',{initData:signed(),requestId:r.id,...fields})))!.json();
+  const draw = await answer({});
+  expect(draw.emblem).toMatch(/^emblem-[01]\.png$/);
+  const resistance = draw.emblem === 'emblem-0.png';
+  expect(draw.displayName).toBe(resistance ? 'Resistance' : 'Enlightened');
+  expect(await answer({factions:'2'})).toEqual(draw);
+  expect(await answer({factionName:resistance ? 'Enlightened' : 'Resistance'})).toEqual(draw);
   const language = (locale:string,user=USER) => handler(post('/language',{initData:signed(user),requestId:r.id,locale}));
   expect((await language('zh-TW',OWNER))!.status).toBe(403);
   for (const locale of ['zh-TW','zh-CN','en'] as const) {
@@ -192,7 +198,7 @@ describe('Cap before picture verification',()=>{
     expect(h.store.getPrefs(USER)?.locale).toBe(locale);
     expect(h.store.capPassed(r.id)).toBe(false);
   }
-  const session=await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'2'})))!.json();
+  const session=await answer({factionName:resistance ? ' RESISTANCE ' : ' ENLIGHTENED '});
   const challenge=await handler(post('/api/challenge',{},session.ticket));
   expect(challenge!.status).toBe(200);const data=await challenge!.json();expect(data.challenges.map((c:any)=>c.protocol)).toContain('instrumentation');
   const invalid=await handler(post('/api/redeem',{token:data.token,solutions:[]},session.ticket));expect(invalid!.status).toBe(400);expect(h.store.capPassed(r.id)).toBe(false);
