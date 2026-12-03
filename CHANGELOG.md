@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Select English, Simplified Chinese or Traditional Chinese in the Mini App and with `/language` in private chat. Picture questions and administrator messages use the saved personal preference.
+- Administrator alerts are translated for each recipient. Switching languages keeps the current verification attempt and deadline.
+
 ## 0.1.0-alpha.4
 
 - Ask how many playable factions Ingress has before issuing a Mini App verification ticket.
