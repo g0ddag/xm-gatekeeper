@@ -1,5 +1,6 @@
+import { adminLocale, adminText } from './admin-locale';
 import type { Bot, Context } from 'grammy';
-import { errorCode, isLocale, log, type Clock } from '@guard/core';
+import { LANGUAGE_OPTIONS, errorCode, isLocale, log, type Clock } from '@guard/core';
 import type { AssetStore } from '@guard/assets';
 import type { Store } from '@guard/database';
 import { t } from '@guard/i18n';
@@ -24,7 +25,12 @@ const MEMBER = new Set(['member', 'administrator', 'creator']);
 /** Registers handlers on the bot. Handlers must be idempotent: the durable inbox can redeliver. */
 export function registerRoutes(bot: Bot, s: Services): void {
   const { verification: v, admin } = s;
+  bot.use((ctx, next) => adminLocale.run(v.localeFor(ctx.from?.id ?? 0, ctx.chat?.id), next));
   const isPrivate = (ctx: Context) => ctx.chat?.type === 'private';
+
+  const languageMenu = {
+    inline_keyboard: [LANGUAGE_OPTIONS.map(({label, locale}) => ({text: label, callback_data: 'l:' + locale}))],
+  };
 
   const nameBan = (x: object): string | undefined => {
     const k = (x as { _nameban?: unknown })._nameban;
@@ -103,11 +109,15 @@ export function registerRoutes(bot: Bot, s: Services): void {
   const sendHelp = async (userId: number, chatId: number) => {
     const locale = v.localeFor(userId);
     let text = `${t(locale, s.store.requireCap ? 'help.cap' : 'help.text')}\n\n${t(locale, 'help.notice')}`;
-    text += '\n\n/whoami: my user ID and data centre';
+    text += adminText("\n\n/whoami: my user ID and data centre");
     if (await admin.isAdmin(userId)) text += `\n\n${admin.helpText()}`;
-    else text += '\n\nGroup administrator? Add me to your group as an administrator, then send /setup here.';
-    await v.say(chatId, text);
+    else text += adminText("\n\nGroup administrator? Add me to your group as an administrator, then send /setup here.");
+    await v.say(chatId, text, languageMenu);
   };
+
+  bot.command('language', async ctx => {
+    if (isPrivate(ctx)) await v.say(ctx.chat.id, '🌐 ' + adminText('Choose a language'), languageMenu);
+  });
 
   // ----- applicant commands (private chat) -----
   bot.command('start', async (ctx) => {
@@ -148,7 +158,7 @@ export function registerRoutes(bot: Bot, s: Services): void {
       if (!ctx.from || !ctx.message) return;
       const words = ctx.match.trim().split(/\s+/).filter(Boolean).slice(0, 3);
       const parsed = commandTarget(ctx.message,ctx.match.trim());
-      if (parsed.ambiguous) { await v.say(ctx.chat.id,'Please specify one person only.'); return; }
+      if (parsed.ambiguous) { await v.say(ctx.chat.id,adminText("Please specify one person only.")); return; }
       const duration = words.map(parseDuration).find((d) => d !== undefined) ?? { seconds: 3600, label: '1 h' };
       const action: Moderation = name === 'mute' ? { kind: 'mute', ...duration } : { kind: name };
       if (isPrivate(ctx)) return admin.moderate(ctx.from.id, ctx.chat.id, String(parsed.target ?? ''), action);
@@ -200,6 +210,7 @@ export function registerRoutes(bot: Bot, s: Services): void {
     }
     await ack(ctx);
     await v.onLanguagePicked(ctx.from.id, chat.id, locale);
+    await admin.isAdmin(ctx.from.id);
   });
   bot.callbackQuery(/^([gth]):([A-Za-z0-9_-]{22})$/, async (ctx) => {
     const chat = pressedIn(ctx);

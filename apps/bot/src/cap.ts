@@ -33,7 +33,7 @@ export function capHandler(config: Config, store: CapRepository, verification: C
       return new Response(Bun.file(asset.path), { headers: { ...headers, 'Content-Type': asset.type } });
     }
     if (req.method !== 'POST' || req.headers.get('origin') !== url.origin) return json({ success: false }, 403);
-    if (!['/session', '/status', '/api/challenge', '/api/redeem'].includes(sub)) return json({ success: false }, 404);
+    if (!['/language', '/session', '/status', '/api/challenge', '/api/redeem'].includes(sub)) return json({ success: false }, 404);
     const ticket = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
     if (sub.startsWith('/api/') && (!TOKEN_PATTERN.test(ticket) || !service.ticket(ticket, clock.now()))) return json({ success: false }, 403);
     const releaseUpload = uploads.acquire();
@@ -45,7 +45,7 @@ export function capHandler(config: Config, store: CapRepository, verification: C
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return json({ success: false }, 400);
       const body = parsed as Record<string, unknown>;
       const now = clock.now();
-      if (sub === '/session' || sub === '/status') {
+      if (sub === '/session' || sub === '/status' || sub === '/language') {
         const reply = service.session(sub, body, now);
         return json(reply.body, reply.status);
       }

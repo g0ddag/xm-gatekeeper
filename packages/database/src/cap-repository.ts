@@ -16,6 +16,8 @@ export interface CapSession {
 
 /** Browser verification use case; all pass/session/outbox changes remain atomic in Store. */
 export interface CapRepository {
+  getPrefs(userId: number): { locale: Locale | null } | undefined;
+  setLocale(userId: number, locale: Locale, now: number): void;
   noteVerificationServiceIssue(now: number): void;
   getRequest(requestId: string): CapRequest | undefined;
   liveSession(requestId: string): CapSession | undefined;

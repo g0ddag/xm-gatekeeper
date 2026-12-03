@@ -1,3 +1,5 @@
+import { adminLocale, adminText } from './admin-locale';
+import type { Locale } from '@guard/core';
 import { GrammyError, HttpError, InputFile, type Api } from 'grammy';
 
 /** grammY's Node types use an AbortController shim; Bun's native signal implements its runtime API. */
@@ -42,7 +44,7 @@ export interface Tg {
   /** Removes a member without leaving a permanent ban. */
   kick(chatId: number, userId: number): Promise<void>;
   /** Shows the admin command menu in this one person's private chat with the bot. */
-  setAdminMenu(userId: number, signal?: AbortSignal): Promise<void>;
+  setAdminMenu(userId: number, signal?: AbortSignal, locale?: Locale): Promise<void>;
   setGroupCommandMenu(chatId: number, signal?: AbortSignal): Promise<void>;
   /** file_id of the user's current profile photo, if the bot can see one. */
   profilePhotoFileId(userId: number): Promise<string | undefined>;
@@ -88,6 +90,7 @@ export function dcFromFileId(fileId: string): string | undefined {
 
 /** Menu shown only to people who administer a guarded group. Ordinary users see USER_MENU. */
 export const ADMIN_MENU = [
+  { command:'language', description:'Language' },
   {command:'whoami',description:'My user ID and data centre'},
   { command: 'status', description: 'Your groups at a glance' },
   { command: 'review', description: 'People waiting for a decision' },
@@ -112,6 +115,7 @@ export const GROUP_ADMIN_MENU = [
   {command:'setup',description:'Set up the guard (owner)'},
 ];
 export const USER_MENU = [
+  { command:'language', description:'Language' },
   { command: 'setup', description: 'Set up a group (administrators)' },
   { command: 'help', description: 'What this bot does' },
   { command: 'whoami', description: 'My user ID and data centre' },
@@ -127,7 +131,7 @@ export function esc(text: string): string {
  * user ID on its own. Falls back to "this user" (still a link) when Telegram cannot give a name.
  */
 export function userLink(userId: number, who?: { name: string; username?: string }): string {
-  const label = who?.name || (who?.username ? `@${who.username}` : 'this user');
+  const label = who?.name || (who?.username ? `@${who.username}` : adminText('this user'));
   return `<a href="tg://user?id=${userId}">${esc(label)}</a>`;
 }
 
@@ -248,8 +252,8 @@ export class GrammyTg implements Tg {
     await this.call(() => this.api.banChatMember(chatId, userId, { until_date: Math.floor(Date.now() / 1000) + 60 }));
     await this.call(() => this.api.unbanChatMember(chatId, userId, { only_if_banned: true }));
   }
-  async setAdminMenu(userId: number, signal?: AbortSignal): Promise<void> {
-    await this.call(() => this.api.setMyCommands(ADMIN_MENU, { scope: { type: 'chat', chat_id: userId } }, telegramSignal(signal)));
+  async setAdminMenu(userId: number, signal?: AbortSignal, locale?: Locale): Promise<void> {
+    await this.call(() => this.api.setMyCommands(adminLocale.run(locale ?? 'en', () => ADMIN_MENU.map(c => ({...c, description:adminText(c.description)}))), { scope: { type: 'chat', chat_id: userId } }, telegramSignal(signal)));
   }
   async setGroupCommandMenu(chatId: number, signal?: AbortSignal): Promise<void> {
     // Menu writes share an ordered queue per group.

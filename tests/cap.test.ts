@@ -185,6 +185,13 @@ describe('Cap before picture verification',()=>{
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_wrong'),requestId:r.id})))!.status).toBe(403);
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_'+r.id),requestId:r.id})))!.status).toBe(200);
   expect(await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'3'})))!.json()).toEqual({needsFactionAnswer:true});
+  const language = (locale:string,user=USER) => handler(post('/language',{initData:signed(user),requestId:r.id,locale}));
+  expect((await language('zh-TW',OWNER))!.status).toBe(403);
+  for (const locale of ['zh-TW','zh-CN','en'] as const) {
+    expect((await language(locale))!.status).toBe(200);
+    expect(h.store.getPrefs(USER)?.locale).toBe(locale);
+    expect(h.store.capPassed(r.id)).toBe(false);
+  }
   const session=await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'2'})))!.json();
   const challenge=await handler(post('/api/challenge',{},session.ticket));
   expect(challenge!.status).toBe(200);const data=await challenge!.json();expect(data.challenges.map((c:any)=>c.protocol)).toContain('instrumentation');

@@ -1,3 +1,4 @@
+import { adminLocale, adminText } from './admin-locale';
 import { isDatabaseError } from '@guard/database';
 import { MessageCleanup } from './message-cleanup';
 import { OutboxDispatcher, DeferredWork as Defer } from './outbox-dispatcher';
@@ -508,7 +509,7 @@ export class Verification {
         store.setState(key, String(clock.now()));
         await this.notifyAdmins(
           r.chat_id,
-          `⚠️ ${this.groupLabel(r.chat_id)}: I could not mute a new member, so they were not verified. Give me the "Ban users" admin right, or turn this off with /settings quarantine off.`,
+          () => adminText("⚠️ {0}: I could not mute a new member, so they were not verified. Give me the \"Ban users\" admin right, or turn this off with /settings quarantine off.", this.groupLabel(r.chat_id)),
         );
       }
       return;
@@ -580,7 +581,7 @@ export class Verification {
         store.resolveRequest(r.id, r.revision, 'manual_review', 'bot_rights_missing', clock.now());
         await this.notifyAdmins(
           r.chat_id,
-          `⚠️ ${this.groupLabel(r.chat_id)}: I can no longer process join requests (missing rights). The guard is paused. Restore my "Invite users" admin right and run /setup again.`,
+          () => adminText("⚠️ {0}: I can no longer process join requests (missing rights). The guard is paused. Restore my \"Invite users\" admin right and run /setup again.", this.groupLabel(r.chat_id)),
         );
         return;
       }
@@ -612,14 +613,14 @@ export class Verification {
   }
 
   /** Messages the owner and delegates who have started a private chat with the bot. */
-  async notifyAdmins(chatId: number, text: string): Promise<void> {
+  async notifyAdmins(chatId: number, text: string | (() => string)): Promise<void> {
     const g = this.d.store.getGroup(chatId);
     if (!g) return;
     const ids = new Set([g.owner_user_id, ...this.d.store.listAdmins(chatId).map((a) => a.user_id)]);
     ids.delete(this.d.tg.botId);
     for (const id of ids) {
       const dm = this.d.store.getPrefs(id)?.explicit_dm_chat_id;
-      if (dm != null) await this.say(dm, text);
+      if (dm != null) await this.say(dm, typeof text === 'function' ? adminLocale.run(this.localeFor(id,chatId),text) : text);
     }
   }
 
@@ -661,7 +662,7 @@ export class Verification {
         const g = store.getGroup(due.chatId);
         await this.notifyAdmins(
           due.chatId,
-          `🔔 ${this.groupLabel(due.chatId)}: ${due.waiting} join request(s) awaiting review${g?.raid_mode ? ' (raid mode is ON)' : ''}. Use /review.`,
+          () => adminText("🔔 {0}: {1} join request(s) awaiting review{2}. Use /review.", this.groupLabel(due.chatId), due.waiting, g?.raid_mode ? adminText(" (raid mode is ON)") : ''),
         );
       }
     }
@@ -671,7 +672,7 @@ export class Verification {
       for (const chatId of new Set(reviewExpired.map((r) => r.chat_id))) {
         await this.notifyAdmins(
           chatId,
-          `ℹ️ ${this.groupLabel(chatId)}: old review records were purged locally. This did not decline anything at Telegram: check the group's pending join requests.`,
+          () => adminText("ℹ️ {0}: old review records were purged locally. This did not decline anything at Telegram: check the group's pending join requests.", this.groupLabel(chatId)),
         );
       }
       this.delivery.purge(now);

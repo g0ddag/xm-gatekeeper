@@ -1,5 +1,5 @@
 import { generateChallenge, validateChallenge, type ValidateChallengeBody } from 'capjs-core';
-import { log, type Clock, type Config, type Locale } from '@guard/core';
+import { isLocale, log, type Clock, type Config, type Locale } from '@guard/core';
 import type { CapRepository, CapRequest } from '@guard/database';
 import type { ApplicationLifecycle } from '../lifecycle';
 import { telegramUser } from './telegram-auth';
@@ -49,7 +49,7 @@ export class CapService {
     this.tasks?.track(delivery);
   }
 
-  session(route: '/session' | '/status', body: Record<string, unknown>, now: number): CapReply {
+  session(route: '/session' | '/status' | '/language', body: Record<string, unknown>, now: number): CapReply {
     if (typeof body.initData !== 'string' || typeof body.requestId !== 'string') return { body: { success: false }, status: 400 };
     const userId = telegramUser(body.initData, this.config.botToken, now);
     const startParam = new URLSearchParams(body.initData).get('start_param');
@@ -57,12 +57,20 @@ export class CapService {
     if (!userId || this.store.getRequest(body.requestId)?.user_id !== userId) return { body: { success: false }, status: 403 };
     if (route === '/status') return { body: this.pictureState(body.requestId) };
     if (!this.store.capEligible(body.requestId, userId, now)) return { body: { success: false }, status: 403 };
+    const saved = this.store.getPrefs(userId)?.locale;
+    const chosen = route === '/language' || body.explicitLanguage === true || !saved ? body.locale : saved;
+    if (isLocale(chosen) && chosen !== saved) this.store.setLocale(userId, chosen, now);
+    if (route === '/language') {
+      const valid = isLocale(body.locale);
+      return {body: {success: valid}, status: valid ? 200 : 400};
+    }
+    const language = isLocale(body.locale) ? {locale: chosen} : {};
     if (this.store.capPassed(body.requestId)) {
       this.store.queueCapPicture(body.requestId, now);
       this.kickDelivery();
-      return { body: { passed: true, ...this.pictureState(body.requestId) } };
+      return { body: { passed: true, ...language, ...this.pictureState(body.requestId) } };
     }
-    if (body.factions !== '2') return { body: { needsFactionAnswer: true } };
+    if (body.factions !== '2') return { body: { needsFactionAnswer: true, ...language } };
     return { body: { ticket: this.store.issueCapTicket(body.requestId, userId, now) } };
   }
 

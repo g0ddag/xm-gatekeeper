@@ -1,3 +1,4 @@
+import { adminText } from './admin-locale';
 import { AdminReports } from './admin/reports';
 export { formatTime } from './admin/reports';
 import { ModerationService, type Moderation } from './admin/moderation';
@@ -45,7 +46,7 @@ export class Admin {
   private readonly moderation: ModerationService;
   private readonly reports: AdminReports;
 
-  private readonly menuShown = new Set<number>();
+  private readonly menuShown = new Map<number,string>();
 
   private say(chatId: number, text: string, rows?: Button[][], rich = false): Promise<boolean> {
     return this.verification.say(chatId, text, rows ? { inline_keyboard: rows } : undefined, rich);
@@ -58,9 +59,10 @@ export class Admin {
   }
 
   private async ensureAdminMenu(userId: number): Promise<void> {
-    if (this.menuShown.has(userId)) return;
-    this.menuShown.add(userId);
-    await this.tg.setAdminMenu(userId).catch(() => this.menuShown.delete(userId));
+    const locale = this.verification.localeFor(userId);
+    if (this.menuShown.get(userId) === locale) return;
+    this.menuShown.set(userId, locale);
+    await this.tg.setAdminMenu(userId, undefined, locale).catch(() => this.menuShown.delete(userId));
   }
 
   /** Groups where the user currently holds authority (verified against Telegram, short cache). */
@@ -85,7 +87,7 @@ export class Admin {
   private async scope(userId: number, chatId: number, min: Role): Promise<{ group: GroupRow; role: Role } | undefined> {
     const groups = await this.groupsFor(userId);
     if (groups.length === 0) {
-      await this.say(chatId, 'I do not know of a group you administer. Send /setup to set one up or to refresh your groups.');
+      await this.say(chatId, adminText("I do not know of a group you administer. Send /setup to set one up or to refresh your groups."));
       return undefined;
     }
     const ctx = this.store.getPrefs(userId)?.admin_chat_id;
@@ -93,7 +95,7 @@ export class Admin {
     if (!picked) {
       await this.say(
         chatId,
-        'Which group? Choose one, then send the command again.',
+        adminText("Which group? Choose one, then send the command again."),
         groups.slice(0, 10).map((g) => [this.button(userId, this.label(g.group), { op: 'ctx', chat: g.group.chat_id })]),
       );
       return undefined;
@@ -102,11 +104,11 @@ export class Admin {
     try {
       role = await this.authority.role(picked.group.chat_id, userId, true);
     } catch {
-      await this.say(chatId, 'I could not verify your current role with Telegram, so nothing was changed. Try again shortly.');
+      await this.say(chatId, adminText("I could not verify your current role with Telegram, so nothing was changed. Try again shortly."));
       return undefined;
     }
     if (!roleAtLeast(role, min)) {
-      await this.say(chatId, `This needs the ${min} role (or higher) in ${this.label(picked.group)}.`);
+      await this.say(chatId, adminText("This needs the {0} role (or higher) in {1}.", adminText(min), this.label(picked.group)));
       return undefined;
     }
     return { group: this.store.getGroup(picked.group.chat_id)!, role: role! };
@@ -115,21 +117,21 @@ export class Admin {
   /** Shown under /help only to people who administer an enrolled group (or run the bot). */
   helpText(): string {
     const lines = [
-      'For group administrators',
-      'Only administrators of a group (with the "Ban users" or "Invite users" right) can use these, and only for their own group. Send them here in private chat.',
+      adminText("For group administrators"),
+      adminText("Only administrators of a group (with the \"Ban users\" or \"Invite users\" right) can use these, and only for their own group. Send them here in private chat."),
       '',
-      '/setup: set up the guard for your group and switch it on',
-      '/settings: change the rules (tap buttons)',
-      '/keywords: risk-control keywords; group messages containing them are deleted',
-      '/bannames: name ban list; people whose name contains one are banned at once',
-      '/review: people waiting for a decision: approve, decline or let them try again',
-      '/raid on|off: stop automatic approvals during a spam wave',
-      '/ban <@username|user_id>: ban someone (in the group: reply to their message with /ban)',
-      '/mute <@username|user_id> 2h: stop someone sending messages for a while (in the group: reply with /mute 2h)',
-      '/unban <@username|user_id>: lift a mute or a ban (in the group: reply with /unban)',
-      '/audit: recent admin actions',
-      '/status: your groups at a glance',
-      '/group: switch group, if you administer several',
+      adminText("/setup: set up the guard for your group and switch it on"),
+      adminText("/settings: change the rules (tap buttons)"),
+      adminText("/keywords: risk-control keywords; group messages containing them are deleted"),
+      adminText("/bannames: name ban list; people whose name contains one are banned at once"),
+      adminText("/review: people waiting for a decision: approve, decline or let them try again"),
+      adminText("/raid on|off: stop automatic approvals during a spam wave"),
+      adminText("/ban <@username|user_id>: ban someone (in the group: reply to their message with /ban)"),
+      adminText("/mute <@username|user_id> 2h: stop someone sending messages for a while (in the group: reply with /mute 2h)"),
+      adminText("/unban <@username|user_id>: lift a mute or a ban (in the group: reply with /unban)"),
+      adminText("/audit: recent admin actions"),
+      adminText("/status: your groups at a glance"),
+      adminText("/group: switch group, if you administer several"),
     ];
     return lines.join('\n');
   }
@@ -151,7 +153,7 @@ export class Admin {
   // ---------- /setup ----------
   async setupFromGroup(chatId: number, title: string, type: string): Promise<void> {
     this.store.upsertKnownChat(chatId, title, type, 'administrator', this.clock.now());
-    await this.say(chatId, `Setup continues in a private chat: https://t.me/${this.tg.username}: a group administrator should send /setup there.`);
+    await this.say(chatId, adminText("Setup continues in a private chat: https://t.me/{0}: a group administrator should send /setup there.", this.tg.username));
   }
 
   async setup(userId: number, chatId: number): Promise<void> {
@@ -173,16 +175,16 @@ export class Admin {
       await this.say(
         chatId,
         [
-          'To enrol a group:',
-          '1. The group must be a supergroup and you must be one of its administrators.',
-          '2. Add me to the group as an administrator with the "Ban users" right (to mute newcomers until they verify). Add "Invite users via link" too if you want me to handle join requests.',
-          '3. Send /setup here again and pick the group.',
+          adminText("To enrol a group:"),
+          adminText("1. The group must be a supergroup and you must be one of its administrators."),
+          adminText("2. Add me to the group as an administrator with the \"Ban users\" right (to mute newcomers until they verify). Add \"Invite users via link\" too if you want me to handle join requests."),
+          adminText("3. Send /setup here again and pick the group."),
         ].join('\n'),
       );
       return;
     }
     await this.ensureAdminMenu(userId);
-    await this.say(chatId, 'Choose the group to set up:', rows);
+    await this.say(chatId, adminText("Choose the group to set up:"), rows);
   }
 
   private async setupGroup(userId: number, chatId: number, groupId: number): Promise<void> {
@@ -193,7 +195,7 @@ export class Admin {
       chat = await this.tg.getChat(groupId);
       admins = await this.authority.admins(groupId, true);
     } catch {
-      await this.say(chatId, 'I could not read that group from Telegram. Check that I am still an administrator there.');
+      await this.say(chatId, adminText("I could not read that group from Telegram. Check that I am still an administrator there."));
       return;
     }
     const isOwner = roleOf(admins, userId) !== null;
@@ -201,14 +203,14 @@ export class Admin {
     const botCanInvite = me?.canInvite === true;
     const botCanRestrict = me?.canRestrict === true;
     const checks = [
-      `${chat.type === 'supergroup' ? '✅' : '❌'} Supergroup${chat.type === 'supergroup' ? '' : ': convert the group to a supergroup first'}`,
-      `${isOwner ? '✅' : '❌'} You are an administrator of the group (with "Ban users" or "Invite users")`,
-      `${botCanRestrict ? '✅' : botCanInvite ? '➖' : '❌'} I have the "Ban users" admin right (mute newcomers until verified)`,
-      `${botCanInvite ? '✅' : botCanRestrict ? '➖' : '❌'} I have the "Invite users via link" admin right (handle join requests)`,
-      `${me?.canDelete ? '✅' : '➖'} I have the "Delete messages" admin right (risk control: delete messages containing /keywords)`,
+      adminText("{0} Supergroup{1}", chat.type === 'supergroup' ? '✅' : '❌', chat.type === 'supergroup' ? '' : adminText(": convert the group to a supergroup first")),
+      adminText("{0} You are an administrator of the group (with \"Ban users\" or \"Invite users\")", isOwner ? '✅' : '❌'),
+      adminText("{0} I have the \"Ban users\" admin right (mute newcomers until verified)", botCanRestrict ? '✅' : botCanInvite ? '➖' : '❌'),
+      adminText("{0} I have the \"Invite users via link\" admin right (handle join requests)", botCanInvite ? '✅' : botCanRestrict ? '➖' : '❌'),
+      adminText("{0} I have the \"Delete messages\" admin right (risk control: delete messages containing /keywords)", me?.canDelete ? '✅' : '➖'),
     ];
     if (chat.type !== 'supergroup' || !isOwner || (!botCanInvite && !botCanRestrict)) {
-      await this.say(chatId, [`Setup checklist for ${chat.title}:`, ...checks, '', 'Fix the ❌ items, then run /setup again.'].join('\n'));
+      await this.say(chatId, [adminText("Setup checklist for {0}:", chat.title), ...checks, '', adminText("Fix the ❌ items, then run /setup again.")].join('\n'));
       return;
     }
     let group = this.store.enrolGroup(groupId, admins.find((a) => a.isCreator)?.userId ?? userId, { ...DEFAULT_SETTINGS, label: chat.title.slice(0, 64) || String(groupId) }, now);
@@ -216,7 +218,7 @@ export class Admin {
       try {
         this.store.setInviteLink(groupId, await this.tg.createJoinLink(groupId), now);
       } catch {
-        await this.say(chatId, 'I could not create the join-request invitation link. Check my admin rights and run /setup again.');
+        await this.say(chatId, adminText("I could not create the join-request invitation link. Check my admin rights and run /setup again."));
         return;
       }
       group = this.store.getGroup(groupId)!;
@@ -224,24 +226,24 @@ export class Admin {
     this.store.setAdminContext(userId, groupId, now);
     group = (await this.syncTitle(groupId, chat.title)) ?? group;
     const lines = [
-      `Setup checklist for ${chat.title}:`,
+      adminText("Setup checklist for {0}:", chat.title),
       ...checks,
       '',
-      'How it works once enabled:',
+      adminText("How it works once enabled:"),
       botCanRestrict
-        ? this.store.requireCap ? '• New members are muted, tap Verify in their welcome message, complete Cap in the Mini App, then complete the six-choice picture check in the group to be unmuted.' : '• Anyone who joins the group by any link is muted at once and gets a picture check right in the group. Answer the picture challenge to be unmuted. They never need to open a chat with me.'
-        : '• ➖ Without the "Ban users" right I cannot mute people who join directly; only join requests are verified.',
+        ? this.store.requireCap ? adminText("• New members are muted, tap Verify in their welcome message, complete Cap in the Mini App, then complete the six-choice picture check in the group to be unmuted.") : adminText("• Anyone who joins the group by any link is muted at once and gets a picture check right in the group. Answer the picture challenge to be unmuted. They never need to open a chat with me.")
+        : adminText("• ➖ Without the \"Ban users\" right I cannot mute people who join directly; only join requests are verified."),
       botCanInvite
-        ? '• Join requests (groups or links with "Approve new members") are verified before the person gets in.'
-        : '• ➖ Without "Invite users via link" I cannot approve join requests.',
-      ...(group.invite_link ? [`• Optional stricter entry, a link that always creates a join request: ${group.invite_link}`] : []),
-      '• People added by an administrator are not challenged.',
-      '• Delivered checks that time out or exhaust wrong-answer attempts cause removal or rejection; users can rejoin. Help requests and service problems go to /review. A passed challenge is friction, not proof of a human.',
+        ? adminText("• Join requests (groups or links with \"Approve new members\") are verified before the person gets in.")
+        : adminText("• ➖ Without \"Invite users via link\" I cannot approve join requests."),
+      ...(group.invite_link ? [adminText("• Optional stricter entry, a link that always creates a join request: {0}", group.invite_link)] : []),
+      adminText("• People added by an administrator are not challenged."),
+      adminText("• Delivered checks that time out or exhaust wrong-answer attempts cause removal or rejection; users can rejoin. Help requests and service problems go to /review. A passed challenge is friction, not proof of a human."),
       '',
-      group.enabled ? 'The guard is currently ENABLED.' : 'The guard is currently OFF. Test with a second account after enabling.',
+      group.enabled ? adminText("The guard is currently ENABLED.") : adminText("The guard is currently OFF. Test with a second account after enabling."),
     ];
     await this.say(chatId, lines.join('\n'), [
-      [group.enabled ? this.button(userId, 'Pause guard', { op: 'pause', chat: groupId }) : this.button(userId, 'Enable guard', { op: 'enable', chat: groupId })],
+      [group.enabled ? this.button(userId, adminText("Pause guard"), { op: 'pause', chat: groupId }) : this.button(userId, adminText("Enable guard"), { op: 'enable', chat: groupId })],
     ]);
   }
 
@@ -249,17 +251,17 @@ export class Admin {
   async onAction(userId: number, chatId: number, token: string, messageId?: number): Promise<string | undefined> {
     const now = this.clock.now();
     const p = this.store.consumeActionToken(token, userId, now);
-    if (!p) return 'This button is no longer valid.';
+    if (!p) return adminText("This button is no longer valid.");
     const groupId = typeof p.chat === 'number' ? p.chat : 0;
     const need = async (min: Role): Promise<boolean> => {
       // A button label is not authorisation: authority is re-checked when pressed.
       try {
         if (roleAtLeast(await this.authority.role(groupId, userId, true), min)) return true;
       } catch {
-        await this.say(chatId, 'I could not verify your current role with Telegram, so nothing was changed.');
+        await this.say(chatId, adminText("I could not verify your current role with Telegram, so nothing was changed."));
         return false;
       }
-      await this.say(chatId, 'You no longer have the required role for this action.');
+      await this.say(chatId, adminText("You no longer have the required role for this action."));
       return false;
     };
     switch (p.op) {
@@ -273,7 +275,7 @@ export class Admin {
         if (!(await need('manager'))) return;
         this.store.setAdminContext(userId, groupId, now);
         const g = this.store.getGroup(groupId);
-        await this.say(chatId, `Commands now apply to ${g ? this.label(g) : groupId}.`);
+        await this.say(chatId, adminText("Commands now apply to {0}.", g ? this.label(g) : groupId));
         return;
       }
       case 'setup':
@@ -289,12 +291,12 @@ export class Admin {
           ok = false;
         }
         if (!ok) {
-          await this.say(chatId, 'I need the "Ban users" or "Invite users via link" admin right, so the guard stays off.');
+          await this.say(chatId, adminText("I need the \"Ban users\" or \"Invite users via link\" admin right, so the guard stays off."));
           return;
         }
         this.store.setEnabled(groupId, true, userId, 'owner_enabled', now);
         await this.ensureAdminMenu(userId);
-        await this.say(chatId, '✅ Guard enabled. New members are now verified automatically. Test with a second account. Use /settings to change the rules, /review for people needing help, and /status to manage your groups.');
+        await this.say(chatId, adminText("✅ Guard enabled. New members are now verified automatically. Test with a second account. Use /settings to change the rules, /review for people needing help, and /status to manage your groups."));
         await this.status(userId, chatId);
         return;
       }
@@ -309,8 +311,8 @@ export class Admin {
         else if (p.to === 'raid') {
           const g = this.store.getGroup(groupId);
           if (g) this.store.setRaid(groupId, g.raid_mode === 0, userId, 'status_button', now);
-          toast = g?.raid_mode === 0 ? 'Raid mode started' : 'Raid mode ended';
-        } else toast = 'Updated';
+          toast = g?.raid_mode === 0 ? adminText("Raid mode started") : adminText("Raid mode ended");
+        } else toast = adminText("Updated");
         // Keep pagination when a shortcut redraws the current status card.
         if (messageId !== undefined || p.to !== 'refresh') {
           const groups = (await this.groupsFor(userId, true)).sort((a, b) => a.group.chat_id - b.group.chat_id);
@@ -330,7 +332,7 @@ export class Admin {
       case 'nkcancel': {
         if (!(await need('manager'))) return;
         const group = this.store.getGroup(groupId);
-        if (!group) return 'This button is no longer valid.';
+        if (!group) return adminText("This button is no longer valid.");
         return this.keywordEditor.onAction(userId, chatId, p, group, messageId);
       }
       case 'setm':
@@ -338,24 +340,24 @@ export class Admin {
       case 'setv': {
         if (!(await need('manager'))) return;
         const group = this.store.getGroup(groupId);
-        if (!group) return 'This button is no longer valid.';
+        if (!group) return adminText("This button is no longer valid.");
         return this.groupSettings.onAction(userId, chatId, p, group, now, messageId);
       }
       case 'pause':
         if (!(await need('manager'))) return;
-        await this.say(chatId, 'Pause the guard? New join requests will be ignored and stay in Telegram\'s pending list.', [
-          [this.button(userId, 'Yes, pause', { op: 'pause2', chat: groupId }, CONFIRM_TTL_MS)],
+        await this.say(chatId, adminText("Pause the guard? New join requests will be ignored and stay in Telegram's pending list."), [
+          [this.button(userId, adminText("Yes, pause"), { op: 'pause2', chat: groupId }, CONFIRM_TTL_MS)],
         ]);
         return;
       case 'pause2':
         if (!(await need('manager'))) return;
         this.store.setEnabled(groupId, false, userId, 'admin_paused', now);
-        await this.say(chatId, 'Guard paused. Run /setup to enable it again.');
+        await this.say(chatId, adminText("Guard paused. Run /setup to enable it again."));
         return;
       case 'remove2':
         if (!(await need('owner'))) return;
         this.store.removeGroup(groupId, userId, now);
-        await this.say(chatId, 'Group removed from the bot with its requests, grants and settings. Pending requests remain in Telegram\'s own list.');
+        await this.say(chatId, adminText("Group removed from the bot with its requests, grants and settings. Pending requests remain in Telegram's own list."));
         return;
       case 'approve':
       case 'decline2': {
@@ -364,8 +366,8 @@ export class Admin {
         const ok = this.store.queueDecision(String(p.req), groupId, decision, userId, now);
         await this.verification.sweepGroupMessages();
         const who = await this.link(groupId, Number(p.user));
-        if (ok) await this.say(chatId, `${decision === 'approve' ? '✅ Approved' : '🚫 Declined'}: ${who}`, undefined, true);
-        else await this.say(chatId, 'That request is no longer waiting for review.');
+        if (ok) await this.say(chatId, `${decision === 'approve' ? adminText("✅ Approved") : adminText("🚫 Declined")}: ${who}`, undefined, true);
+        else await this.say(chatId, adminText("That request is no longer waiting for review."));
         if (ok) await this.verification.drainOutbox();
         return;
       }
@@ -373,7 +375,7 @@ export class Admin {
         if (!(await need('reviewer'))) return;
         const before = this.store.grantRetry(String(p.req), groupId, userId, now);
         if (!before) {
-          await this.say(chatId, 'That request is no longer waiting for review.');
+          await this.say(chatId, adminText("That request is no longer waiting for review."));
           return;
         }
         if (before.prompt_message_id !== null) await this.tg.deleteMessage(groupId, before.prompt_message_id).catch(() => undefined);
@@ -383,10 +385,10 @@ export class Admin {
         await this.say(
           chatId,
           told
-            ? `🔁 ${who} can try again; I told them in private chat.`
+            ? adminText("🔁 {0} can try again; I told them in private chat.", who)
             : before.kind === 'member'
-              ? `🔁 ${who} can try again; a new picture check was posted in the group.`
-              : `🔁 ${who} can try again, but I cannot message them. Ask them to open https://t.me/${this.tg.username}?start=verify`,
+              ? adminText("🔁 {0} can try again; a new picture check was posted in the group.", who)
+              : adminText("🔁 {0} can try again, but I cannot message them. Ask them to open https://t.me/{1}?start=verify", who, this.tg.username),
           undefined,
           true,
         );
@@ -396,13 +398,13 @@ export class Admin {
         if (!(await need('reviewer'))) return;
         await this.say(
           chatId,
-          `Decline ${await this.link(groupId, Number(p.user))}? They are removed or turned away and would have to join again.`,
-          [[this.button(userId, 'Yes, decline', { op: 'decline2', chat: groupId, req: p.req ?? '', user: p.user ?? 0 }, CONFIRM_TTL_MS)]],
+          adminText("Decline {0}? They are removed or turned away and would have to join again.", await this.link(groupId, Number(p.user))),
+          [[this.button(userId, adminText("Yes, decline"), { op: 'decline2', chat: groupId, req: p.req ?? '', user: p.user ?? 0 }, CONFIRM_TTL_MS)]],
           true,
         );
         return;
       default:
-        return 'This button is no longer valid.';
+        return adminText("This button is no longer valid.");
     }
   }
 
@@ -421,12 +423,12 @@ export class Admin {
       await this.say(
         chatId,
         arg === 'on'
-          ? `Raid mode ON for ${this.label(s.group)}: no automatic approvals; new requests go straight to /review.`
-          : `Raid mode OFF for ${this.label(s.group)}. Requests already in review stay there.`,
+          ? adminText("Raid mode ON for {0}: no automatic approvals; new requests go straight to /review.", this.label(s.group))
+          : adminText("Raid mode OFF for {0}. Requests already in review stay there.", this.label(s.group)),
       );
       return;
     }
-    await this.say(chatId, `${this.label(s.group)}: raid mode is ${s.group.raid_mode ? 'ON' : 'OFF'}. Use /raid on or /raid off. It never switches off by itself.`);
+    await this.say(chatId, adminText("{0}: raid mode is {1}. Use /raid on or /raid off. It never switches off by itself.", this.label(s.group), s.group.raid_mode ? adminText('ON') : adminText('OFF')));
   }
 
   async settings(userId: number, chatId: number, args: string): Promise<void> {
@@ -449,11 +451,11 @@ export class Admin {
     return this.keywordEditor.takeInput(userId, chatId, text, async (groupId) => {
       try {
         if (!roleAtLeast(await this.authority.role(groupId, userId, true), 'manager')) {
-          await this.say(chatId, 'You no longer have the required role for this action.');
+          await this.say(chatId, adminText("You no longer have the required role for this action."));
           return undefined;
         }
       } catch {
-        await this.say(chatId, 'I could not verify your current role with Telegram, so nothing was changed.');
+        await this.say(chatId, adminText("I could not verify your current role with Telegram, so nothing was changed."));
         return undefined;
       }
       return this.store.getGroup(groupId) ?? undefined;
@@ -494,8 +496,8 @@ export class Admin {
 
   private pageButtons(userId: number, op: string, page: number, pages: number): Button[][] {
     const row: Button[] = [];
-    if (page > 0) row.push(this.button(userId, '← Previous', { op, page: page - 1 }));
-    if (page + 1 < pages) row.push(this.button(userId, 'Next →', { op, page: page + 1 }));
+    if (page > 0) row.push(this.button(userId, adminText("← Previous"), { op, page: page - 1 }));
+    if (page + 1 < pages) row.push(this.button(userId, adminText("Next →"), { op, page: page + 1 }));
     return row.length ? [row] : [];
   }
 
@@ -507,21 +509,21 @@ export class Admin {
   async status(userId: number, chatId: number, requestedPage = 0, messageId?: number): Promise<void> {
     const groups = (await this.groupsFor(userId, true)).sort((a, b) => a.group.chat_id - b.group.chat_id);
     if (!groups.length) {
-      await this.showPage(chatId, 'I do not know of a group you administer. Send /setup to set one up.', [], messageId);
+      await this.showPage(chatId, adminText("I do not know of a group you administer. Send /setup to set one up."), [], messageId);
       return;
     }
     const page = this.pageIndex(requestedPage, groups.length);
     const group = await this.syncTitle(groups[page]!.group.chat_id);
-    if (!group) { await this.showPage(chatId, 'This group is no longer available. Send /status to refresh.', [], messageId); return; }
+    if (!group) { await this.showPage(chatId, adminText("This group is no longer available. Send /status to refresh."), [], messageId); return; }
     const card = await this.reports.statusCard(userId, group);
-    await this.showPage(chatId, `Group ${page + 1} of ${groups.length}\n\n${card.text}`,
+    await this.showPage(chatId, adminText("Group {0} of {1}\n\n{2}", page + 1, groups.length, card.text),
       [...card.rows, ...this.pageButtons(userId, 'statuspage', page, groups.length)], messageId, true);
   }
 
   async pickGroup(userId: number, chatId: number, requestedPage = 0, messageId?: number): Promise<void> {
     const groups = (await this.groupsFor(userId, true)).sort((a, b) => a.group.chat_id - b.group.chat_id);
     if (!groups.length) {
-      await this.showPage(chatId, 'You do not administer any enrolled group.', [], messageId);
+      await this.showPage(chatId, adminText("You do not administer any enrolled group."), [], messageId);
       return;
     }
     const pages = Math.ceil(groups.length / 10);
@@ -529,7 +531,7 @@ export class Admin {
     const rows = groups.slice(page * 10, (page + 1) * 10).map(g => [
       this.button(userId, `${this.label(g.group)} (${g.role})`, { op: 'ctx', chat: g.group.chat_id }),
     ]);
-    await this.showPage(chatId, `Choose the group that admin commands apply to:\nPage ${page + 1} of ${pages} · ${groups.length} groups`,
+    await this.showPage(chatId, adminText("Choose the group that admin commands apply to:\nPage {0} of {1} · {2} groups", page + 1, pages, groups.length),
       [...rows, ...this.pageButtons(userId, 'grouppage', page, pages)], messageId);
   }
 
@@ -560,13 +562,13 @@ export class Admin {
     const g = this.store.getGroup(chatId);
     if (g?.enabled && (status !== 'administrator' || !usable)) {
       this.store.setEnabled(chatId, false, null, 'bot_rights_missing', now);
-      await this.verification.notifyAdmins(chatId, `⚠️ ${this.label(g)}: my admin rights changed, so the guard is paused. Restore my "Ban users" right and run /setup.`);
+      await this.verification.notifyAdmins(chatId, () => adminText("⚠️ {0}: my admin rights changed, so the guard is paused. Restore my \"Ban users\" right and run /setup.", this.label(g)));
     }
   }
   async onMigration(chatId: number): Promise<void> {
     const g = this.store.getGroup(chatId);
     if (!g) return;
     this.store.setEnabled(chatId, false, null, 'chat_migrated', this.clock.now());
-    await this.verification.notifyAdmins(chatId, `⚠️ ${this.label(g)}: the chat ID changed (group migration). The guard is paused; the owner must run /setup for the new supergroup.`);
+    await this.verification.notifyAdmins(chatId, () => adminText("⚠️ {0}: the chat ID changed (group migration). The guard is paused; the owner must run /setup for the new supergroup.", this.label(g)));
   }
 }

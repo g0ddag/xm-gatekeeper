@@ -1,3 +1,4 @@
+import { adminText } from '../admin-locale';
 import type { Clock } from '@guard/core';
 import type { GroupRow, Store } from '@guard/database';
 import dayjs from 'dayjs';
@@ -65,10 +66,10 @@ const REVIEW_REASONS: Record<string, string> = {
 };
 function ago(ms: number): string {
   const min = Math.max(0, Math.round(ms / 60_000));
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return adminText("just now");
+  if (min < 60) return adminText("{0} min ago", min);
   const h = Math.round(min / 60);
-  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+  return h < 48 ? adminText("{0} h ago", h) : adminText("{0} d ago", Math.round(h / 24));
 }
 
 
@@ -101,7 +102,7 @@ export class AdminReports {
     const rows = this.store.listAudit(group.chat_id, 20);
     const head = `📜 <b>${esc(this.label(group))}</b>`;
     if (rows.length === 0) {
-      await this.say(chatId, `${head}\nNo events yet.`, undefined, true);
+      await this.say(chatId, adminText("{0}\nNo events yet.", head), undefined, true);
       return;
     }
     const people = await this.lookupUsers(
@@ -112,12 +113,12 @@ export class AdminReports {
     const zone = this.store.settingsOf(group).timezone;
     const stamp = (ms: number) => formatTime(ms, zone);
     const lines = rows.map((r) => {
-      const event = esc(AUDIT_LABELS[r.action] ?? r.action.replace(/_/g, ' ')) + (KEYWORD_EVENTS.has(r.action) ? ` “${esc(r.reason_code)}”` : '');
+      const event = esc(adminText(AUDIT_LABELS[r.action] ?? r.action.replace(/_/g, ' '))) + (KEYWORD_EVENTS.has(r.action) ? ` “${esc(r.reason_code)}”` : '');
       const subject = r.subject_user_id ?? r.actor_user_id;
       const by = r.subject_user_id !== null && r.actor_user_id !== null && r.actor_user_id !== r.subject_user_id;
-      return `<code>${stamp(r.created_at)}</code> ${event}${subject !== null ? ` · ${name(subject)}` : ''}${by ? ` · by ${name(r.actor_user_id!)}` : ''}${subject !== null ? `\nUser ID: <code>${subject}</code>` : ''}${by ? ` · Admin ID: <code>${r.actor_user_id!}</code>` : ''}`;
+      return `<code>${stamp(r.created_at)}</code> ${event}${subject !== null ? ` · ${name(subject)}` : ''}${by ? adminText(" · by {0}", name(r.actor_user_id!)) : ''}${subject !== null ? adminText("\nUser ID: <code>{0}</code>", subject) : ''}${by ? adminText(" · Admin ID: <code>{0}</code>", r.actor_user_id!) : ''}`;
     });
-    await this.say(chatId, [`${head}: last ${rows.length} events`, `🕒 ${esc(zone)}`, '', ...lines].join('\n'), undefined, true);
+    await this.say(chatId, [adminText("{0}: last {1} events", head, rows.length), `🕒 ${esc(zone)}`, '', ...lines].join('\n'), undefined, true);
   }
 
   /** One status card per group: indicators, request counts and shortcut buttons. */
@@ -125,49 +126,49 @@ export class AdminReports {
     const gid = group.chat_id;
     const c = this.store.countByState(gid);
     const light = (ok: boolean) => (ok ? '🟢' : '🔴');
-    let mute = '⚪ unknown';
-    let requests = '⚪ unknown';
-    let deletes = '⚪ unknown';
+    let mute = adminText("⚪ unknown");
+    let requests = adminText("⚪ unknown");
+    let deletes = adminText("⚪ unknown");
     const settings = this.store.settingsOf(group);
     const keywordCount = this.store.countRiskKeywords(gid);
     const nameCount = this.store.countNameKeywords(gid);
     try {
       const r = await this.authority.botRights(gid);
-      mute = r.restrict ? '🟢 ready' : '🔴 missing “Ban users” right';
-      requests = r.invite ? '🟢 ready' : '⚪ not enabled';
+      mute = r.restrict ? adminText("🟢 ready") : adminText("🔴 missing “Ban users” right");
+      requests = r.invite ? adminText("🟢 ready") : adminText("⚪ not enabled");
       const needsDelete = settings.riskControl && keywordCount > 0;
-      deletes = r.delete ? '🟢 ready' : needsDelete ? '🔴 missing “Delete messages” right' : '⚪ not granted';
+      deletes = r.delete ? adminText("🟢 ready") : needsDelete ? adminText("🔴 missing “Delete messages” right") : adminText("⚪ not granted");
     } catch {
       // Telegram could not be reached; the card still shows what is stored.
     }
     const waiting = c.manual_review ?? 0;
-    const paused = group.paused_reason ? ` (${esc(group.paused_reason.replace(/_/g, ' '))})` : '';
+    const paused = group.paused_reason ? ` (${esc(adminText(group.paused_reason))})` : '';
     // Telegram HTML: bold headings, no indentation.
     const text = [
       `<b>🛡 ${esc(this.label(group))}</b>`,
       '',
-      `${light(group.enabled === 1)} <b>Guard:</b> ${group.enabled ? 'on' : `off${paused}`}`,
-      group.raid_mode ? '🚨 <b>Raid mode:</b> ON: no automatic approvals' : '⚪ <b>Raid mode:</b> off',
+      adminText("{0} <b>Guard:</b> {1}", light(group.enabled === 1), group.enabled ? adminText('on') : adminText("off{0}", paused)),
+      group.raid_mode ? adminText("🚨 <b>Raid mode:</b> ON: no automatic approvals") : adminText("⚪ <b>Raid mode:</b> off"),
       '',
-      '<b>Bot rights</b>',
-      `Mute new joiners: ${mute}`,
-      `Join requests: ${requests}`,
-      `Delete risky messages: ${deletes}`,
+      adminText("<b>Bot rights</b>"),
+      adminText("Mute new joiners: {0}", mute),
+      adminText("Join requests: {0}", requests),
+      adminText("Delete risky messages: {0}", deletes),
       '',
-      `🛡 <b>Risk control:</b> ${settings.riskControl ? 'on' : 'off'} · ${keywordCount} keyword${keywordCount === 1 ? '' : 's'} · ${nameCount} name ban${nameCount === 1 ? '' : 's'}`,
+      adminText("🛡 <b>Risk control:</b> {0} · {1} keyword{2} · {3} name ban{4}", settings.riskControl ? adminText('on') : adminText('off'), keywordCount, keywordCount === 1 ? '' : 's', nameCount, nameCount === 1 ? '' : 's'),
       '',
-      '<b>Members checked</b>',
-      `⏳ In progress: <b>${(c.pending ?? 0) + (c.challenging ?? 0)}</b>`,
-      `👀 Waiting for review: <b>${waiting}</b>`,
-      `✅ Passed: <b>${c.approved ?? 0}</b>`,
-      `🚫 Declined: <b>${c.declined ?? 0}</b>`,
-      `↪️ Left or handled by others: <b>${c.external_resolution ?? 0}</b>`,
+      adminText("<b>Members checked</b>"),
+      adminText("⏳ In progress: <b>{0}</b>", (c.pending ?? 0) + (c.challenging ?? 0)),
+      adminText("👀 Waiting for review: <b>{0}</b>", waiting),
+      adminText("✅ Passed: <b>{0}</b>", c.approved ?? 0),
+      adminText("🚫 Declined: <b>{0}</b>", c.declined ?? 0),
+      adminText("↪️ Left or handled by others: <b>{0}</b>", c.external_resolution ?? 0),
     ].join('\n');
     const go = (label: string, to: string) => this.button(userId, label, { op: 'st', chat: gid, to });
     const rows: Button[][] = [
-      [go(`👀 Review${waiting ? ` (${waiting})` : ''}`, 'review'), go('⚙️ Settings', 'settings')],
-      [go(group.raid_mode ? '✅ End raid mode' : '🚨 Start raid mode', 'raid'), go('📜 Audit log', 'audit')],
-      [go('🔄 Refresh', 'refresh')],
+      [go(adminText("👀 Review{0}", waiting ? ` (${waiting})` : ''), 'review'), go(adminText("⚙️ Settings"), 'settings')],
+      [go(group.raid_mode ? adminText("✅ End raid mode") : adminText("🚨 Start raid mode"), 'raid'), go(adminText("📜 Audit log"), 'audit')],
+      [go(adminText("🔄 Refresh"), 'refresh')],
     ];
     return { text, rows };
   }
@@ -179,13 +180,13 @@ export class AdminReports {
     const name = `<b>${esc(this.label(group))}</b>`;
     if (queue.length === 0) {
       const busy = (counts.pending ?? 0) + (counts.challenging ?? 0);
-      await this.say(chatId, `✅ ${name}\nNobody is waiting for review.${busy ? `\n⏳ Being checked right now: <b>${busy}</b>` : ''}`, undefined, true);
+      await this.say(chatId, adminText("✅ {0}\nNobody is waiting for review.{1}", name, busy ? adminText("\n⏳ Being checked right now: <b>{0}</b>", busy) : ''), undefined, true);
       return;
     }
     const total = counts.manual_review ?? queue.length;
     await this.say(
       chatId,
-      `👀 ${name}\n<b>${total}</b> waiting for review${total > queue.length ? `: showing the oldest ${queue.length}` : ''}`,
+      adminText("👀 {0}\n<b>{1}</b> waiting for review{2}", name, total, total > queue.length ? adminText(": showing the oldest {0}", queue.length) : ''),
       undefined,
       true,
     );
@@ -196,20 +197,20 @@ export class AdminReports {
       const member = r.kind === 'member';
       const lines = [
         `👤 <b>${userLink(r.user_id, u)}</b>`,
-        `${u?.username ? `@${esc(u.username)}\n` : ''}User ID: <code>${r.user_id}</code>`,
+        adminText("{0}User ID: <code>{1}</code>", u?.username ? `@${esc(u.username)}\n` : '', r.user_id),
         '',
-        `${member ? '🔇 Joined, muted' : '📨 Join request'} · ${ago(now - r.request_date)}`,
-        `❓ ${esc(REVIEW_REASONS[r.reason_code ?? ''] ?? (r.reason_code ?? 'unknown').replace(/_/g, ' '))}`,
+        `${member ? adminText("🔇 Joined, muted") : adminText("📨 Join request")} · ${ago(now - r.request_date)}`,
+        `❓ ${esc(adminText(REVIEW_REASONS[r.reason_code ?? ''] ?? (r.reason_code ?? 'unknown').replace(/_/g, ' ')))}`,
       ];
       await this.say(
         chatId,
         lines.join('\n'),
         [
           [
-            this.button(userId, member ? '✅ Unmute' : '✅ Approve', { op: 'approve', chat: gid, req: r.id, user: r.user_id }),
-            this.button(userId, member ? '🚫 Remove' : '🚫 Decline', { op: 'decline', chat: gid, req: r.id, user: r.user_id }),
+            this.button(userId, member ? adminText("✅ Unmute") : adminText("✅ Approve"), { op: 'approve', chat: gid, req: r.id, user: r.user_id }),
+            this.button(userId, member ? adminText("🚫 Remove") : adminText("🚫 Decline"), { op: 'decline', chat: gid, req: r.id, user: r.user_id }),
           ],
-          [this.button(userId, '🔁 Let them try again', { op: 'retry', chat: gid, req: r.id, user: r.user_id })],
+          [this.button(userId, adminText("🔁 Let them try again"), { op: 'retry', chat: gid, req: r.id, user: r.user_id })],
         ],
         true,
       );

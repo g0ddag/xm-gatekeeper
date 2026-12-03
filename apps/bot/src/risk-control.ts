@@ -1,3 +1,4 @@
+import { adminText } from './admin-locale';
 import { RISK_BAN_AT, RISK_STRIKES, errorCode, log, type Clock } from '@guard/core';
 import type { Store } from '@guard/database';
 import { t } from '@guard/i18n';
@@ -31,7 +32,7 @@ export class RiskControl {
     private readonly tg: Pick<Tg, 'deleteMessage' | 'sendGroupPrompt' | 'mute' | 'ban' | 'decline'>,
     private readonly authority: Pick<Authority, 'admins'>,
     private readonly clock: Clock,
-    private readonly notifyAdmins: (chatId: number, text: string) => Promise<void>,
+    private readonly notifyAdmins: (chatId: number, text: string | (() => string)) => Promise<void>,
   ) {}
 
   async onHit(chatId: number, userId: number, messageId: number, keyword: string): Promise<void> {
@@ -69,7 +70,7 @@ export class RiskControl {
       if (strike.count >= RISK_BAN_AT) {
         await this.tg.ban(chatId, userId);
         this.store.audit(chatId, null, userId, 'risk_banned', keyword, now);
-        await this.notifyAdmins(chatId, `🚫 ${label}: banned user ${userId} after repeated keyword matches.`);
+        await this.notifyAdmins(chatId, () => adminText("🚫 {0}: banned user {1} after repeated keyword matches.", label, userId));
         return;
       } else {
         const step = RISK_STRIKES[Math.min(strike.count, RISK_STRIKES.length) - 1]!;
@@ -81,7 +82,7 @@ export class RiskControl {
       const err = classify(e);
       log('warn', 'risk_escalation_failed', { kind: err.kind, error: errorCode(e) });
       if (err.kind === 'forbidden' || /not enough rights/i.test(err.message)) {
-        await this.alertMissing(chatId, label, now, 'nobanright', `⚠️ ${label}: risk control deleted a message but could not mute or ban its sender. Give me the "Ban users" admin right.`);
+        await this.alertMissing(chatId, label, now, 'nobanright', () => adminText("⚠️ {0}: risk control deleted a message but could not mute or ban its sender. Give me the \"Ban users\" admin right.", label));
       }
       text = t(locale, 'risk.removed');
     }
@@ -121,14 +122,14 @@ export class RiskControl {
         const err = classify(e);
         log('warn', 'name_ban_failed', { kind: err.kind, error: errorCode(e) });
         if (err.kind === 'forbidden' || /not enough rights/i.test(err.message)) {
-          await this.alertMissing(chatId, label, now, 'nonamebanright', `⚠️ ${label}: someone whose name is on the /bannames list joined or posted, but I could not ban them. Give me the "Ban users" admin right.`);
+          await this.alertMissing(chatId, label, now, 'nonamebanright', () => adminText("⚠️ {0}: someone whose name is on the /bannames list joined or posted, but I could not ban them. Give me the \"Ban users\" admin right.", label));
         }
         if (hit.kind === 'message') await this.tg.deleteMessage(chatId, hit.messageId).catch(() => undefined);
         return false;
       }
       this.recentNameBans.set(dedupeKey, now);
       this.store.audit(chatId, null, userId, 'name_banned', keyword, now);
-      await this.notifyAdmins(chatId, `🚫 ${label}: banned user ${userId} for a name keyword match.`);
+      await this.notifyAdmins(chatId, () => adminText("🚫 {0}: banned user {1} for a name keyword match.", label, userId));
       log('info', 'name_banned', { chat: chatId, via: hit.kind });
     }
     if (hit.kind === 'message') await this.tg.deleteMessage(chatId, hit.messageId).catch(() => undefined);
@@ -137,11 +138,11 @@ export class RiskControl {
 
   private alertMissingRight(chatId: number, label: string, now: number): Promise<void> {
     return this.alertMissing(chatId, label, now, 'nodelete',
-      `⚠️ ${label}: a message matched a risk-control keyword but I could not delete it. Give me the "Delete messages" admin right, or turn risk control off in /keywords.`);
+      () => adminText("⚠️ {0}: a message matched a risk-control keyword but I could not delete it. Give me the \"Delete messages\" admin right, or turn risk control off in /keywords.", label));
   }
 
   /** One warning per problem per group per hour. */
-  private async alertMissing(chatId: number, _label: string, now: number, kind: string, text: string): Promise<void> {
+  private async alertMissing(chatId: number, _label: string, now: number, kind: string, text: () => string): Promise<void> {
     const key = `${kind}:${chatId}`;
     if (now - Number(this.store.getState(key) ?? '0') < RIGHTS_ALERT_INTERVAL_MS) return;
     this.store.setState(key, String(now));
