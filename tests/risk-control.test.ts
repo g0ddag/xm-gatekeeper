@@ -100,7 +100,7 @@ describe('acting on a hit', () => {
     expect(h.tg.muted).toEqual([[GROUP, U, Math.floor(h.clock.now() / 1000) + 3600]]);
     expect(h.tg.banned).toEqual([]);
     expect(h.tg.prompts).toHaveLength(1);
-    expect(h.tg.prompts[0]).toMatchObject({ chatId: GROUP, userId: U, text: '🛡 訊息已刪除：觸發了機器人的風控。\n⚠️ 第 1 次警告（共 2 次）：禁言 1 小時。第三次將被移出群組。' });
+    expect(h.tg.prompts[0]).toMatchObject({ chatId: GROUP, userId: U, text: '🛡 這則訊息含有群組封鎖的關鍵字，已被刪除。\n⚠️ 第 1 次警告：你已被禁言 1 小時。第三次違規會被移出群組。' });
     const audit = h.store.listAudit(GROUP, 2).map((a) => [a.action, a.reason_code]);
     expect(audit).toEqual([['risk_muted', 'free usdt · strike 1'], ['risk_deleted', 'free usdt']]);
     // The notice is scheduled for deletion after a minute.

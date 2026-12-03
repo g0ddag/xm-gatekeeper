@@ -5,7 +5,7 @@ import { enrol, harness, GROUP, OWNER } from './helpers';
 test('administrators receive status panels and alerts in their own languages', async () => {
   const h = harness();
   enrol(h);
-  for (const [locale, label] of [['zh-TW','機器人權限'], ['zh-CN','机器人权限'], ['en','Bot rights']] as const) {
+  for (const [locale, label] of [['zh-TW','機械人權限'], ['zh-CN','机器人权限'], ['en','Bot rights']] as const) {
     h.store.setLocale(OWNER,locale,h.clock.now());
     await adminLocale.run(locale, () => h.admin.status(OWNER,OWNER));
     expect(h.tg.lastText(OWNER)).toContain(label);

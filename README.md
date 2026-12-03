@@ -6,7 +6,7 @@ XM Gatekeeper verifies people joining an Ingress Telegram group. New members sta
 | --- | --- | --- |
 | <img src="docs/screenshots/home.png" width="245" alt="Welcome page with English selected"> | <img src="docs/screenshots/faction.png" width="245" alt="Traditional Chinese faction question with four numbered answers"> | <img src="docs/screenshots/cap.png" width="245" alt="Simplified Chinese browser verification with the Cap widget"> |
 
-These mobile screenshots show the Mini App with synthetic Telegram sessions.
+These mobile screenshots show the Mini App with synthetic Telegram sessions. The Traditional Chinese interface uses Hong Kong wording. It addresses agents as **探員** and uses **玩家** when describing gameplay. [Enlightened Hong Kong](https://t.me/s/ENLHK) · [Hong Kong Resistance](https://hkresistance.com/?hl=zh)
 
 ## Joining a group
 

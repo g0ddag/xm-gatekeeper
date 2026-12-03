@@ -33,7 +33,7 @@ describe('admission flow', () => {
     expect(h.tg.approved).toEqual([[GROUP, U]]);
     expect(state(h)).toBe('approved');
     // The pass notice is sent before the approval call.
-    expect(h.tg.messages.some((m) => m.text.includes('驗證通過'))).toBe(true);
+    expect(h.tg.messages.some((m) => m.text.includes('驗證成功'))).toBe(true);
   });
 
   test('callback data never encodes the answer and boards differ between rounds', async () => {
