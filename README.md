@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.jpg" width="180" alt="XM Gatekeeper logo">
+
 # XM Gatekeeper
 
 **Self-hosted verification and anti-spam guard for Ingress Telegram communities.**
@@ -53,10 +55,6 @@ Newcomers remain muted until verified—or, for approval-gated groups, complete 
   </tr>
 </table>
 </div>
-
-<sub>
-Captured from the real Mini App renderer using synthetic Telegram sessions (<a href="docs/assisted-setup.md#reproducing-the-readme-screenshots">reproduction steps</a>). Traditional Chinese copy follows Hong Kong community conventions—addressing agents as <strong>探員</strong> and using <strong>玩家</strong> when describing gameplay (<a href="https://t.me/s/ENLHK">Enlightened Hong Kong</a> · <a href="https://hkresistance.com/?hl=zh">Hong Kong Resistance</a>).
-</sub>
 
 ---
 
