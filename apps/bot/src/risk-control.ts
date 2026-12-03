@@ -69,7 +69,8 @@ export class RiskControl {
       if (strike.count >= RISK_BAN_AT) {
         await this.tg.ban(chatId, userId);
         this.store.audit(chatId, null, userId, 'risk_banned', keyword, now);
-        text = t(locale, 'risk.banned');
+        await this.notifyAdmins(chatId, `🚫 ${label}: banned user ${userId} after repeated keyword matches.`);
+        return;
       } else {
         const step = RISK_STRIKES[Math.min(strike.count, RISK_STRIKES.length) - 1]!;
         await this.tg.mute(chatId, userId, Math.floor(now / 1000) + step.muteSec);
@@ -127,6 +128,7 @@ export class RiskControl {
       }
       this.recentNameBans.set(dedupeKey, now);
       this.store.audit(chatId, null, userId, 'name_banned', keyword, now);
+      await this.notifyAdmins(chatId, `🚫 ${label}: banned user ${userId} for a name keyword match.`);
       log('info', 'name_banned', { chat: chatId, via: hit.kind });
     }
     if (hit.kind === 'message') await this.tg.deleteMessage(chatId, hit.messageId).catch(() => undefined);

@@ -120,6 +120,9 @@ export function projectUpdate(u: Update, risk?: RiskCheck, names?: NameCheck, aw
   }
   if (u.message) {
     const m = u.message;
+    if (m.new_chat_members || m.left_chat_member) {
+      return { ...base, message: { message_id: m.message_id, chat: chat(m.chat), date: m.date, _membershipNotice: true } };
+    }
     if (!m.from || m.from.is_bot) return null;
     const out: Loose = { message_id: m.message_id, date: m.date, chat: chat(m.chat), from: user(m.from) };
     if (m.migrate_to_chat_id !== undefined) return { ...base, message: { ...out, migrate_to_chat_id: m.migrate_to_chat_id } };

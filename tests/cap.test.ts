@@ -28,7 +28,7 @@ function pass(h:ReturnType<typeof setup>, requestId:string) {
   return ticket;
 }
 
-describe('Cap before one picture',()=>{
+describe('Cap before picture verification',()=>{
  test('Main Mini App links launch directly from the group when enabled',async()=>{
   const h=harness({cap:true,groupLaunch:true});enrol(h);const r=await member(h);
   expect(h.tg.prompts[0]!.markup.inline_keyboard[0]![0]).toEqual({text:'Verify',url:`https://t.me/guard_test_bot?startapp=cap_${r.id}&mode=compact`});
@@ -42,7 +42,7 @@ describe('Cap before one picture',()=>{
   expect(telegramUser(signed(USER,T0,'wrong'),BOT_TOKEN,T0)).toBeUndefined();
   expect(telegramUser(signed()+'&user=%7B%22id%22%3A5001%7D',BOT_TOKEN,T0)).toBeUndefined();
  });
- test('a muted member gets no picture before Cap, then exactly six choices and one correct answer unmutes',async()=>{
+ test('a muted member gets no picture before Cap, then exactly six choices and two consecutive correct answers unmute',async()=>{
   const h=setup(), r=await member(h);
   expect(h.tg.restricted).toEqual([[GROUP,USER]]);
   expect(h.tg.photos).toHaveLength(0);
@@ -56,9 +56,11 @@ describe('Cap before one picture',()=>{
   expect(h.tg.photos).toHaveLength(1);
   const board=boardTokens(h,USER,GROUP);
   expect(board.all).toHaveLength(6);
-  expect(board.caption).toContain('Round 1 of 1');
+  expect(board.caption).toContain('Round 1 of 2');
   expect(h.tg.unrestricted).toHaveLength(0);
-  expect(await answer(h,USER,board.correct,GROUP)).toBe('approval-queued');
+  expect(await answer(h,USER,board.correct,GROUP)).toBe('next-round');
+  expect(h.tg.unrestricted).toHaveLength(0);
+  expect(await answer(h,USER,boardTokens(h,USER,GROUP).correct,GROUP)).toBe('approval-queued');
   expect(h.tg.unrestricted).toEqual([[GROUP,USER]]);
  });
  test('question changes preserve attempt and expiry, reject other users and replays, and stop after three',async()=>{
@@ -89,7 +91,9 @@ describe('Cap before one picture',()=>{
   }
   const board=boardTokens(h,USER,GROUP);
   expect(h.v.answer(USER,GROUP,board.correct,true).result).toBe('skip-limit');
-  expect(await answer(h,USER,board.correct,GROUP)).toBe('approval-queued');
+  expect(await answer(h,USER,board.correct,GROUP)).toBe('next-round');
+  expect(h.tg.unrestricted).toHaveLength(0);
+  expect(await answer(h,USER,boardTokens(h,USER,GROUP).correct,GROUP)).toBe('approval-queued');
   expect(h.tg.unrestricted).toEqual([[GROUP,USER]]);
  });
  test('join requests stay outside until both checks pass',async()=>{
@@ -180,7 +184,8 @@ describe('Cap before one picture',()=>{
   expect((await handler(post('/session',{initData:signed(OWNER),requestId:r.id})))!.status).toBe(403);
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_wrong'),requestId:r.id})))!.status).toBe(403);
   expect((await handler(post('/session',{initData:signed(USER,T0,BOT_TOKEN,'cap_'+r.id),requestId:r.id})))!.status).toBe(200);
-  const session=await (await handler(post('/session',{initData:signed(),requestId:r.id})))!.json();
+  expect(await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'3'})))!.json()).toEqual({needsFactionAnswer:true});
+  const session=await (await handler(post('/session',{initData:signed(),requestId:r.id,factions:'2'})))!.json();
   const challenge=await handler(post('/api/challenge',{},session.ticket));
   expect(challenge!.status).toBe(200);const data=await challenge!.json();expect(data.challenges.map((c:any)=>c.protocol)).toContain('instrumentation');
   const invalid=await handler(post('/api/redeem',{token:data.token,solutions:[]},session.ticket));expect(invalid!.status).toBe(400);expect(h.store.capPassed(r.id)).toBe(false);

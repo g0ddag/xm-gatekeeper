@@ -34,6 +34,13 @@ export function registerRoutes(bot: Bot, s: Services): void {
   // Risk control first: intake marked this group message (or edit) as matching a keyword, or its
   // sender's name as matching the name-ban list.
   bot.on('message', async (ctx, next) => {
+    if ('_membershipNotice' in ctx.message) {
+      if (s.store.getGroup(ctx.chat.id)?.enabled) {
+        try { await s.tg.deleteMessage(ctx.chat.id, ctx.message.message_id); }
+        catch (error) { log('warn', 'membership_notice_delete_failed', { chat: ctx.chat.id, error: errorCode(error) }); }
+      }
+      return;
+    }
     const banned = nameBan(ctx.message);
     if (banned !== undefined && ctx.from) {
       if (await s.risk?.onNameHit(ctx.chat.id, ctx.from.id, banned, { kind: 'message', messageId: ctx.message.message_id })) return;

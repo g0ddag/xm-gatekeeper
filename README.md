@@ -12,7 +12,7 @@ XM Gatekeeper runs as a single Bun process backed by SQLite: no Redis, PostgreSQ
 external CAPTCHA service is required.
 
 > [!WARNING]
-> **Alpha release (v0.1.0-alpha.3).** Interfaces, configuration and the database
+> **Alpha release (v0.1.0-alpha.4).** Interfaces, configuration and the database
 > schema may change before 1.0. Evaluate the bot with a dedicated test bot and group
 > before deploying it to a live community.
 
@@ -52,7 +52,7 @@ Maintainers can regenerate them using the **Documentation screenshots** workflow
 - **Two intake modes.** Mutes new arrivals until they pass, or verifies join
   requests before approving them.
 - **Layered challenge.** A self-hosted [Cap](https://capjs.js.org/) proof-of-work
-  check followed by a six-choice picture question.
+  check and a playable-faction question in the Mini App. New members then pass two consecutive six-choice picture rounds.
 - **Session binding.** Every challenge and answer is bound to the intended user,
   group and session; another account cannot answer on a newcomer's behalf.
 - **Fast delivery.** Challenge boards are pre-rendered into an image bank, and
@@ -71,9 +71,9 @@ Maintainers can regenerate them using the **Documentation screenshots** workflow
 
 1. A new group member is muted. A join requester remains outside the group until approved.
 2. The bot sends a challenge bound to that user and group.
-3. **Cap check**: the user opens the bot's Telegram Mini App and completes a
+3. **Cap check**: the user opens the bot's Telegram Mini App, answers how many playable factions Ingress has, and completes a
    browser proof-of-work check. A private-chat fallback is available.
-4. **Picture question**: the user picks the matching image from six choices.
+4. **Picture question**: new members answer two consecutive six-choice rounds. Where available, questions ask what an item does. A wrong answer uses an attempt and resets the streak. A join requester who completes Cap answers one picture in private.
    Retries, skips and language changes share a single deadline.
 5. On success the user is unmuted or the join request is approved. A delivered
    check that times out or exhausts its wrong-answer attempts causes automatic
@@ -337,8 +337,9 @@ a keyword, the bot deletes it and escalates per person and group:
 | 2nd    | Delete, warn, mute for 24 hours.          |
 | 3rd    | Delete and ban (removed from the group).  |
 
-Each strike posts a short notice in the group's language that mentions the sender
-and deletes itself after one minute. Strikes are forgotten after 30 days without a
+The first two strikes post a warning for one minute. A ban sends a private notice to eligible administrators who have started the bot. An administrator who issues `/ban` receives a private confirmation.
+
+In enabled groups the bot deletes incoming join and departure service messages, including removals. Grant **Delete messages** in supergroups for this cleanup. Strikes are forgotten after 30 days without a
 new one, and `/unban` resets them. Messages within one minute of a strike are deleted
 without adding another, so a burst counts once. Group administrators are exempt.
 

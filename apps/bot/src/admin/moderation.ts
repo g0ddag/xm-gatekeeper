@@ -110,7 +110,7 @@ export class ModerationService {
         const closed = this.store.recordBan(groupId, targetId, actorId, now);
         await this.verification.sweepGroupMessages();
         if (closed?.prompt_message_id != null) await this.tg.deleteMessage(groupId, closed.prompt_message_id).catch(() => undefined);
-        await this.say(replyChat, `🚫 Banned ${who}.`, undefined, true);
+        await this.say(actorId, `🚫 Banned ${who}.`, undefined, true);
       } else if (action.kind === 'mute') {
         if (checking?.kind === 'member') {
           // A timed mute would expire into full access and skip the check.

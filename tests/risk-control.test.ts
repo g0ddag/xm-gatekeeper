@@ -126,7 +126,7 @@ describe('acting on a hit', () => {
     await risk.onHit(GROUP, U, 3, 'spam');
     expect(h.tg.banned).toEqual([[GROUP, U]]);
     expect(h.tg.muted).toHaveLength(2);
-    expect(h.tg.prompts[2]!.text).toBe('🛡 Message removed: third risk-control violation. Removed from the group.');
+    expect(h.tg.prompts).toHaveLength(2); expect(h.tg.lastText(OWNER)).toContain(String(U));
     expect(h.tg.deleted).toEqual([1, 2, 3]);
     expect(h.store.listAudit(GROUP, 1)[0]).toMatchObject({ action: 'risk_banned', subject_user_id: U });
   });
@@ -204,7 +204,11 @@ describe('acting on a hit', () => {
     const poller = new Poller(bot, h.store, h.clock, check(h));
     await poller.accept([groupMessage(40, U, { text: 'BUY FOLLOWERS cheap' }), groupMessage(41, U, { text: 'good morning' })]);
     await poller.processInbox();
-    expect(h.tg.deleted).toEqual([740]);
+    const member = { id: U, is_bot: false, first_name: 'member' };
+    await poller.accept([groupMessage(42, U, { new_chat_members: [member] }),
+      groupMessage(43, BOT_ID, { left_chat_member: member, from: { id: BOT_ID, first_name: 'bot', is_bot: true } })]);
+    await poller.processInbox();
+    expect(h.tg.deleted).toEqual([740, 742, 743]);
     expect(h.tg.prompts).toHaveLength(1);
     const stored = JSON.stringify(h.store.db.query('SELECT * FROM inbox').all());
     expect(stored).not.toContain('cheap');

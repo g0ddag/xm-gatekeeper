@@ -1003,7 +1003,7 @@ export class Store implements MessageCleanupRepository, ActionTokens, CapReposit
         }
         return { result: 'wrong', ...base, canRetry };
       }
-      if (s.round_no < (this.capPassed(r.id) ? 1 : POLICY.rounds)) {
+      if (s.round_no < (r.kind === 'member' || !this.capPassed(r.id) ? POLICY.rounds : 1)) {
         this.run(
           `UPDATE sessions SET state='preparing', round_no=round_no+1, round_version=round_version+1,
              answer_position=NULL, board_hash=NULL, question_json=NULL WHERE id=?`,
@@ -1026,7 +1026,7 @@ export class Store implements MessageCleanupRepository, ActionTokens, CapReposit
         now,
         r.id,
       );
-      this.audit(r.chat_id, null, r.user_id, 'challenge_passed', this.capPassed(r.id) ? 'cap_and_one_picture' : 'two_rounds', now, r.id);
+      this.audit(r.chat_id, null, r.user_id, 'challenge_passed', this.capPassed(r.id) && r.kind !== 'member' ? 'cap_and_one_picture' : 'two_rounds', now, r.id);
       this.enqueue({
         dedupeKey: `approve:${r.id}:${r.revision + 1}`,
         requestId: r.id,

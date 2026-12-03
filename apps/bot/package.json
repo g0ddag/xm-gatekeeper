@@ -9,11 +9,11 @@
     "@guard/database": "workspace:*",
     "@guard/i18n": "workspace:*",
     "dayjs": "1.11.23",
-    "grammy": "1.46.0"
+    "grammy": "1.48.0"
   },
   "exports": {
     ".": "./src/index.ts"
   },
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "license": "MIT"
 }

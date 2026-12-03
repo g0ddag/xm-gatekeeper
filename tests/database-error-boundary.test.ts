@@ -68,7 +68,7 @@ test('failed round activation remains preparing and recovers without render-fail
 
 test('grammY-wrapped database errors preserve inbox retry budget through the real handler boundary', async () => {
   const h=harness();
-  const bot=new Bot('999:'+ 'x'.repeat(40), {botInfo:{id:999,is_bot:true,first_name:'fixture',username:'fixture_bot',can_join_groups:true,can_read_all_group_messages:false,supports_inline_queries:false,can_connect_to_business:false,has_main_web_app:false,has_topics_enabled:false,allows_users_to_create_topics:false,can_manage_bots:false,supports_join_request_queries:false}});
+  const bot=new Bot('999:'+ 'x'.repeat(40), {botInfo:{id:999,is_bot:true,first_name:'fixture',username:'fixture_bot',can_join_groups:true,can_read_all_group_messages:false,supports_inline_queries:false,can_connect_to_business:false,has_main_web_app:false,has_topics_enabled:false,allows_users_to_create_topics:false,needs_inline_query_location:false,has_topic_sidebar:false,supports_guest_queries:false,can_manage_bots:false,supports_join_request_queries:false}});
   bot.on('message',()=>{h.store.setState('wrapped','done');});
   h.store.storeBatchAndAdvance([{update_id:10,payload:{update_id:10,message:{message_id:1,date:1,chat:{id:5001,type:'private',first_name:'fixture'},from:{id:5001,is_bot:false,first_name:'fixture'},text:'fixture'}}}],h.clock.now());
   h.store.db.query('UPDATE inbox SET attempts=?').run(POLICY.inboxMaxAttempts-1);

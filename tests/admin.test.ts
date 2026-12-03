@@ -340,7 +340,7 @@ describe('setup', () => {
     await h.admin.moderateInGroup(OWNER, GROUP, 5001, { kind: 'mute', seconds: 3600, label: '1 h' });
     expect(h.tg.messages.at(-1)).toMatchObject({ chatId: GROUP, rich: true, text: '🔇 Muted <a href="tg://user?id=5001">Ada Lovelace</a> for 1 h. Lift it early with /unban.' });
     await h.admin.moderateInGroup(OWNER, GROUP, 5001, { kind: 'ban' });
-    expect(h.tg.lastText(GROUP)).toBe('🚫 Banned <a href="tg://user?id=5001">Ada Lovelace</a>.');
+    expect(h.tg.lastText(OWNER)).toBe('🚫 Banned <a href="tg://user?id=5001">Ada Lovelace</a>.');
     await toReview(h, 5002);
     await h.admin.review(OWNER, OWNER);
     await press(h, OWNER, OWNER, /Approve/);

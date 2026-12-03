@@ -32,7 +32,7 @@ test('Cap taking 45 seconds starts a fresh 60-second picture window',async()=>{
  expect(session.expires_at).toBe(h.request.deadline_at+45000);
  expect(session.expires_at-h.clock.now()).toBe(60000);
  const tokens=boardTokens(h,5001,GROUP);h.clock.advance(59999);
- expect(await answer(h,5001,tokens.correct,GROUP)).toBe('approval-queued');
+ expect(await answer(h,5001,tokens.correct,GROUP)).toBe('next-round'); expect(await answer(h,5001,boardTokens(h,5001,GROUP).correct,GROUP)).toBe('approval-queued');
  expect(h.tg.unrestricted).toEqual([[GROUP,5001]]);
 });
 

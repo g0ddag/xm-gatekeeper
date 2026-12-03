@@ -88,7 +88,7 @@ test('ten concurrent users keep Cap, pictures, skips and approvals isolated unde
   }throw Error('capacity did not recover');
  };
  const tickets=await Promise.all(requests.map(async r=>{
-  const response=await call('/session',{initData:auth(h,r.user_id),requestId:r.id});expect(response.status).toBe(200);return (await response.json()).ticket as string;
+  const response=await call('/session',{initData:auth(h,r.user_id),requestId:r.id,factions:'2'});expect(response.status).toBe(200);return (await response.json()).ticket as string;
  }));
  await Promise.all(tickets.map(async tk=>expect((await call('/api/challenge',{},tk)).status).toBe(200)));
  await Promise.all(tickets.map(async tk=>expect((await call('/api/redeem',{token:'fixture',solutions:[]},tk)).status).toBe(200)));
@@ -96,7 +96,7 @@ test('ten concurrent users keep Cap, pictures, skips and approvals isolated unde
  while(h.tg.photos.length<10 && performance.now()<deadline){await h.v.drainOutbox();await Bun.sleep(10);}
  expect(h.tg.photos).toHaveLength(10);expect(peakSends).toBeGreaterThanOrEqual(2);expect(peakSends).toBeLessThanOrEqual(4);expect(peak).toBe(4);expect(busyReplies).toBeGreaterThan(0);
  for(const [i,r] of requests.entries()){
-  const status=await call('/status',{initData:auth(h,r.user_id),requestId:r.id});const data=await status.json();
+  const status=await call('/status',{initData:auth(h,r.user_id),requestId:r.id,factions:'2'});const data=await status.json();
   expect(data.state).toBe('ready');expect(data.returnUrl).toEndWith('/'+h.tg.photos.find(p=>p.mention===r.user_id)!.id);
   expect((await call('/status',{initData:auth(h,users[(i+1)%10]!),requestId:r.id})).status).toBe(403);
  }
@@ -106,6 +106,9 @@ test('ten concurrent users keep Cap, pictures, skips and approvals isolated unde
   return h.v.answer(u,GROUP,boards[i]!.correct,i%2===0);
  });
  await Promise.all(results.map(r=>h.v.afterAnswer(r,GROUP)));await h.v.drainOutbox();
+ expect(h.tg.unrestricted).toHaveLength(0);
+ const second=users.map(u=>h.v.answer(u,GROUP,boardTokens(h,u,GROUP).correct));
+ await Promise.all(second.map(r=>h.v.afterAnswer(r,GROUP)));await h.v.drainOutbox();
  expect(h.tg.unrestricted).toHaveLength(5);
  const skipped=users.filter((_,i)=>i%2===0);
  const final=skipped.map(u=>h.v.answer(u,GROUP,boardTokens(h,u,GROUP).correct));

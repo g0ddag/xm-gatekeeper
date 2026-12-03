@@ -45,7 +45,9 @@ async function main(): Promise<void> {
     await bot.init(telegramSignal(signal));
     signal.throwIfAborted();
     if (config.cap) config.cap.groupLaunch = bot.botInfo.has_main_web_app === true;
-    const tg = new GrammyTg(bot.api, bot.botInfo.id, bot.botInfo.username);
+    const username = bot.botInfo.username ?? bot.botInfo.active_usernames?.[0];
+    if (!username) throw new Error('Telegram returned no active bot username');
+    const tg = new GrammyTg(bot.api, bot.botInfo.id, username);
     const clock = systemClock;
     const startedAt = clock.now();
     const verification = new Verification({ store, tg, assets, boards: new PreparedBoardProvider(bank), config, clock, rng: secureRng });
@@ -80,7 +82,7 @@ async function main(): Promise<void> {
     if (!config.webhook) loops.push(lifecycle.track(poller.run(signal)));
     store.setState('runtime_ready', JSON.stringify({ pid: process.pid, startedAt }));
     log('info', 'started', {
-      bot: bot.botInfo.username, mode: config.webhook ? 'webhook' : 'polling',
+      bot: username, mode: config.webhook ? 'webhook' : 'polling',
       assets: assets.approvedIds().length, preparedBoards: bank.size, release: assets.manifest.release,
     });
     // Menu availability must not block verification intake; access is always checked in handlers.

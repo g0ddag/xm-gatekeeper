@@ -62,6 +62,7 @@ export class CapService {
       this.kickDelivery();
       return { body: { passed: true, ...this.pictureState(body.requestId) } };
     }
+    if (body.factions !== '2') return { body: { needsFactionAnswer: true } };
     return { body: { ticket: this.store.issueCapTicket(body.requestId, userId, now) } };
   }
 

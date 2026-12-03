@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSy
 import { join } from 'node:path';
 import { POLICY, LANGUAGE_OPTIONS, errorCode, log, sha256Hex, shuffled, tokenHash, type Clock, type Locale, type Rng } from '@guard/core';
 import type { AssetStore } from '@guard/assets';
-import { LETTERS, type Question } from '@guard/captcha';
+import { FUNCTION_ITEMS, LETTERS, type Question } from '@guard/captcha';
 import type { RequestRow, Store } from '@guard/database';
 import { isKey, t } from '@guard/i18n';
 import { BoardProviderBusy, type BoardProvider } from './board-provider';
@@ -82,7 +82,9 @@ export class ChallengeDelivery {
         png = board.bytes;
         const hash = sha256Hex(png);
         writeFileSync(this.boardPath(hash), png, { mode: 0o600 });
-        question = round.question;
+        question = inGroup && FUNCTION_ITEMS.includes(round.question.itemId)
+          ? { ...round.question, kind: 'function' }
+          : round.question;
         const ok = store.activateRound({
           sessionId: s.id,
           roundNo: s.round_no,
@@ -115,7 +117,7 @@ export class ChallengeDelivery {
     }
     const caption = t(s.locale, 'challenge.caption', {
       round: s.round_no,
-      total: capPassed ? 1 : POLICY.rounds,
+      total: capPassed && !inGroup ? 1 : POLICY.rounds,
       group: this.d.presentation.groupLabel(r.chat_id),
       question: this.questionText(s.locale, question),
     });

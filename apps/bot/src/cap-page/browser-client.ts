@@ -15,7 +15,7 @@ function mountCapPage(base: string): void {
     CAP_PAKO_URL?: string;
     CAP_CUSTOM_FETCH?: (url: string, options?: RequestInit) => Promise<Response>;
   }
-  interface Session { passed?: boolean; ticket?: string; returnUrl?: string }
+  interface Session { needsFactionAnswer?: boolean; passed?: boolean; ticket?: string; returnUrl?: string }
   interface PictureStatus { state: 'waiting' | 'ready' | 'review' | 'finished' | 'removed'; returnUrl?: string }
 
   const browser = window as unknown as CapBrowser;
@@ -72,7 +72,7 @@ function mountCapPage(base: string): void {
       element('steps').hidden = false;
       element('heading').textContent = 'Verify your access, Agent.';
       setState('Verifying your Telegram account…', true);
-      element('guidance').textContent = 'After the browser check, we’ll prepare one picture question with six choices. You’ll return to Telegram automatically when your question is ready.';
+      element('guidance').textContent = 'After the browser check, we’ll prepare your six-choice picture check. You’ll return to Telegram automatically when your question is ready.';
       element('help').textContent = 'Need assistance? Return to your verification message and select “I need help”.';
       if (!app?.initData) throw new Error('Open this check using the Verify button in your group or the bot.');
       const identity = { initData: app.initData, requestId };
@@ -81,7 +81,26 @@ function mountCapPage(base: string): void {
       });
       if (response.status === 429) throw new Error('Verification is busy. Please return to Telegram and try again shortly.');
       if (!response.ok) throw new Error('This check expired or does not belong to your account. Return to the bot to continue.');
-      const session = await response.json() as Session;
+      let session = await response.json() as Session;
+      while (session.needsFactionAnswer) {
+        setState('Ingress 有多少個可供玩家選擇的陣營？ How many playable factions are there?');
+        element('progress').hidden = true;
+        const factions = await new Promise<string>(resolve => {
+          const check = element('check');
+          check.replaceChildren();
+          for (const value of ['1','2','3','4']) {
+            const button = document.createElement('button');
+            button.textContent = value;
+            button.onclick = () => { check.replaceChildren(); resolve(value); };
+            check.append(button);
+          }
+        });
+        const reply = await request(base + '/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...identity, factions }) });
+        if (!reply.ok) throw new Error('Please reopen verification from Telegram.');
+        session = await reply.json() as Session;
+        if (session.needsFactionAnswer) element('guidance').textContent = '答案有誤，請再試一次。 Try again.';
+      }
       returnUrl = session.returnUrl;
       let finishing = false;
 

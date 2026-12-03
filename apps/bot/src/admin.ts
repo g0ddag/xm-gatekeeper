@@ -229,7 +229,7 @@ export class Admin {
       '',
       'How it works once enabled:',
       botCanRestrict
-        ? this.store.requireCap ? '• New members are muted, tap Verify in their welcome message, complete Cap in the Mini App, then answer one six-choice picture question in the group to be unmuted.' : '• Anyone who joins the group by any link is muted at once and gets a picture check right in the group. Answer the picture challenge to be unmuted. They never need to open a chat with me.'
+        ? this.store.requireCap ? '• New members are muted, tap Verify in their welcome message, complete Cap in the Mini App, then complete the six-choice picture check in the group to be unmuted.' : '• Anyone who joins the group by any link is muted at once and gets a picture check right in the group. Answer the picture challenge to be unmuted. They never need to open a chat with me.'
         : '• ➖ Without the "Ban users" right I cannot mute people who join directly; only join requests are verified.',
       botCanInvite
         ? '• Join requests (groups or links with "Approve new members") are verified before the person gets in.'

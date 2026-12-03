@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.4
+
+- Ask how many playable factions Ingress has before issuing a Mini App verification ticket.
+- Require two consecutive picture answers from members before lifting their mute. Use item-function questions where available. Join requests with Cap retain the single private picture round.
+- Send ban confirmations privately and clean up incoming join and departure service messages in enabled groups.
+- Upgrade grammY to 1.48.0 for Telegram Bot API 10.5 and support active bot usernames when building verification links.
+
 ## 0.1.0-alpha.3
 
 Add a per-group name ban list. Administrators manage it with `/bannames` (same
