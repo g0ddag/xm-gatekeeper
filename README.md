@@ -20,22 +20,22 @@
 
 XM Gatekeeper protects Ingress Telegram supergroups from automated spam and drive-by raiders by combining a **self-hosted Telegram Mini App check** (faction emblem verification + [Cap](https://capjs.js.org/) proof-of-work) with **pre-rendered Ingress picture challenges**, per-group keyword and name filtering, raid mode, and durable SQLite-backed delivery.
 
-Newcomers remain muted until verified—or, for approval-gated groups, complete their check privately before admission.
+Newcomers remain muted until verified, or for approval-gated groups, complete their check privately before admission.
 
 > [!NOTE]
-> **Alpha Software (`v0.1.0-alpha.5`)** — Evaluate XM Gatekeeper in a dedicated test bot and group before deploying to a live community. Interfaces and database schema may change prior to `1.0`.
+> **Alpha Software (`v0.1.0-alpha.5`):** Evaluate XM Gatekeeper in a dedicated test bot and group before deploying to a live community. Interfaces and database schema may change prior to `1.0`.
 
 ---
 
 ## Features
 
-- **Multi-Stage Verification** — Combines a Telegram Mini App faction check and self-hosted Cap proof-of-work browser challenge with a 6-panel (`A–F`) picture challenge supporting both item-label and item-function questions.
-- **Zero External CAPTCHA or AI Dependencies** — Runs entirely self-hosted using pre-rendered offline board banks, SHA-256 asset manifest verification, and Telegram `file_id` caching.
-- **Direct Joins & Private Join Requests** — Mutes self-joining members in-group until they pass two consecutive picture rounds, or screens join-request applicants privately with a single round after Cap verification.
-- **Risk Control & Automated Moderation** — Per-group message keyword filtering (including edits and quoted text/polls) with 3-strike escalation (`1h mute → 24h mute → ban`) plus an instant, in-memory banned-name list (`/bannames`).
-- **Raid Protection & Clean Group Chat** — One-command `/raid on` switches new arrivals to manual review; automatically removes join/leave service messages, expires group notices, and sends ban confirmations privately to administrators.
-- **Trilingual Experience** — Full support for **English**, **简体中文**, and **繁體中文** (Hong Kong Ingress terminology), persisted per user across both verification flows and administrator controls.
-- **Crash-Resilient Architecture** — Durable SQLite inbox/outbox queues, bounded outbox workers, session-bound opaque callback tokens, and startup recovery.
+- **Multi-Stage Verification:** Combines a Telegram Mini App faction check and self-hosted Cap proof-of-work browser challenge with a 6-panel (`A–F`) picture challenge supporting both item-label and item-function questions.
+- **Zero External CAPTCHA or AI Dependencies:** Runs entirely self-hosted using pre-rendered offline board banks, SHA-256 asset manifest verification, and Telegram `file_id` caching.
+- **Direct Joins & Private Join Requests:** Mutes self-joining members in-group until they pass two consecutive picture rounds, or screens join-request applicants privately with a single round after Cap verification.
+- **Risk Control & Automated Moderation:** Per-group message keyword filtering (including edits and quoted text/polls) with 3-strike escalation (`1h mute → 24h mute → ban`) plus an instant, in-memory banned-name list (`/bannames`).
+- **Raid Protection & Clean Group Chat:** One-command `/raid on` switches new arrivals to manual review; automatically removes join/leave service messages, expires group notices, and sends ban confirmations privately to administrators.
+- **Trilingual Experience:** Full support for **English**, **简体中文**, and **繁體中文** (Hong Kong Ingress terminology), persisted per user across both verification flows and administrator controls.
+- **Crash-Resilient Architecture:** Durable SQLite inbox/outbox queues, bounded outbox workers, session-bound opaque callback tokens, and startup recovery.
 
 ---
 
@@ -77,9 +77,9 @@ flowchart LR
 
 ### Member Flow
 
-1. **Launch Verification** — Tap **Verify** in the bot's message. Switch languages anytime between **English**, **简体中文**, and **繁體中文**.
-2. **Faction & Browser Check** *(when Cap Mini App is enabled)* — Type the English faction name displayed beneath the randomly drawn emblem (**Resistance** or **Enlightened**), then complete the Cap browser check. The Mini App waits until the first picture board is ready before returning the user to Telegram.
-3. **Picture Challenge** — Select the matching panel (**A–F**). Where the image bank supports it, the bot asks item-function questions rather than simple item names.
+1. **Launch Verification:** Tap **Verify** in the bot's message. Switch languages anytime between **English**, **简体中文**, and **繁體中文**.
+2. **Faction & Browser Check** *(when Cap Mini App is enabled)*: Type the English faction name displayed beneath the randomly drawn emblem (**Resistance** or **Enlightened**), then complete the Cap browser check. The Mini App waits until the first picture board is ready before returning the user to Telegram.
+3. **Picture Challenge:** Select the matching panel (**A–F**). Where the image bank supports it, the bot asks item-function questions rather than simple item names.
 
 ### Entry Paths
 
@@ -91,11 +91,11 @@ flowchart LR
 
 ### Challenge Rules
 
-- **Session isolation** — Callback tokens are opaque, expiring, and bound to the newcomer's account; other group members cannot answer on their behalf.
-- **Attempts & retries** — A wrong answer consumes an attempt, and retrying resets progress to round one.
-- **No penalty for language or skips** — Switching languages or skipping a question preserves the current deadline without spending an attempt.
-- **Separate stage deadlines** — The Mini App / Cap stage and the picture stage each have independent deadlines.
-- **Escalation & cleanup** — Applicants needing human assistance can tap the **Help** button to enter `/review`. Delivered checks that time out or exhaust attempts can trigger automatic removal or join-request rejection.
+- **Session isolation:** Callback tokens are opaque, expiring, and bound to the newcomer's account; other group members cannot answer on their behalf.
+- **Attempts & retries:** A wrong answer consumes an attempt, and retrying resets progress to round one.
+- **No penalty for language or skips:** Switching languages or skipping a question preserves the current deadline without spending an attempt.
+- **Separate stage deadlines:** The Mini App / Cap stage and the picture stage each have independent deadlines.
+- **Escalation & cleanup:** Applicants needing human assistance can tap the **Help** button to enter `/review`. Delivered checks that time out or exhaust attempts can trigger automatic removal or join-request rejection.
 
 ---
 
@@ -140,12 +140,12 @@ Promote the bot to **Administrator** in your supergroup with these three permiss
 
 ### 4. Risk Control & Group Hygiene
 
-- **Message Keyword Escalation (`/keywords`)** — Matches normal messages, edited messages, and quoted text (including cross-chat quotes and quoted polls). Matching messages are deleted automatically, and strikes accumulate over a 30-day window:
+- **Message Keyword Escalation (`/keywords`):** Matches normal messages, edited messages, and quoted text (including cross-chat quotes and quoted polls). Matching messages are deleted automatically, and strikes accumulate over a 30-day window:
   - **Strike 1:** `1 hour` mute + temporary group warning
   - **Strike 2:** `24 hour` mute + temporary group warning
   - **Strike 3:** Permanent ban + private administrator alert
-- **Instant Name Bans (`/bannames`)** — Checked in memory only (names are never stored in SQLite) against first name, last name, and `@username`. Administrators are exempt. Matches immediately decline join requests, ban newcomers before verification starts, or delete messages and ban senders—with no noisy group notice.
-- **Clean Group Chat** — In enabled groups, the bot automatically deletes incoming join/departure service messages (including Telegram's removal notices), removes group review notices after 1 minute, omits spam display names from public warnings, and sends manual ban confirmations privately to the acting administrator.
+- **Instant Name Bans (`/bannames`):** Checked in memory only (names are never stored in SQLite) against first name, last name, and `@username`. Administrators are exempt. Matches immediately decline join requests, ban newcomers before verification starts, or delete messages and ban senders without posting a noisy group notice.
+- **Clean Group Chat:** In enabled groups, the bot automatically deletes incoming join/departure service messages (including Telegram's removal notices), removes group review notices after 1 minute, omits spam display names from public warnings, and sends manual ban confirmations privately to the acting administrator.
 
 ---
 
@@ -170,7 +170,7 @@ bun run assets:validate
 ```
 
 > [!IMPORTANT]
-> The repository bundles **geometric demo artwork** for development and integration testing—it does **not** provide strong bot protection. For a live Ingress community, supply properly licensed Ingress artwork and build a larger board bank (e.g. 300+ boards). See [assets/README.md](assets/README.md) for manifest schema, provenance, and rebuild instructions.
+> The repository bundles **geometric demo artwork** for development and integration testing; it does **not** provide strong bot protection. For a live Ingress community, supply properly licensed Ingress artwork and build a larger board bank (e.g. 300+ boards). See [assets/README.md](assets/README.md) for manifest schema, provenance, and rebuild instructions.
 
 ### 2. Configure Environment
 
@@ -200,7 +200,7 @@ bun run migrate
 bun start
 ```
 
-This starts XM Gatekeeper in **long-polling mode** using two picture rounds—ideal for local testing and evaluation.
+This starts XM Gatekeeper in **long-polling mode** using two picture rounds, ideal for local testing and evaluation.
 
 ### Enabling HTTPS Webhook & Cap Mini App (Production)
 
@@ -245,8 +245,8 @@ xm-gatekeeper/
 ```
 
 **Design highlights:**
-- **Durable Inbox / Outbox** — Both webhook and polling updates persist to SQLite before processing. State transitions enqueue Telegram API side effects atomically in the same transaction, drained by bounded workers with retries and startup recovery.
-- **Offline Board Banks** — Challenge grids are pre-rendered with `sharp` before deployment. At runtime, the bot picks boards from the validated bank, mints unique per-session callbacks, and reuses Telegram `file_id`s for identical image bytes.
+- **Durable Inbox / Outbox:** Both webhook and polling updates persist to SQLite before processing. State transitions enqueue Telegram API side effects atomically in the same transaction, drained by bounded workers with retries and startup recovery.
+- **Offline Board Banks:** Challenge grids are pre-rendered with `sharp` before deployment. At runtime, the bot picks boards from the validated bank, mints unique per-session callbacks, and reuses Telegram `file_id`s for identical image bytes.
 
 Read [docs/architecture.md](docs/architecture.md) for full details on concurrency limits, delivery semantics, and extending the codebase.
 
