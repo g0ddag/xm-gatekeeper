@@ -96,7 +96,7 @@ export class RiskControl {
 
   /**
    * Someone whose name contains one of the group's name-ban keywords asked to join, joined or
-   * posted. They are banned at once (no strikes, no group notice — a notice would repeat the
+   * posted. They are banned at once (no strikes, no group notice; a notice would repeat the
    * spam name). A join request is declined first; a message is deleted. Returns false when the
    * bot did not ban (risk control off, an administrator, or no "Ban users" right), so the caller
    * continues with the normal flow.

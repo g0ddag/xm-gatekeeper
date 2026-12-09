@@ -13,7 +13,7 @@ const en = {
   'challenge.passed': 'Verification passed. Your request to join {group} is being approved.',
   'group.review': 'Verification was not completed. A group administrator will review.',
   'risk.removed': '🛡 Message removed: it triggered the bot’s risk control.',
-  'risk.warned': '🛡 Message removed: it triggered the bot’s risk control.\n⚠️ Warning {strike} of 2 — muted for {duration}. A third time means removal from the group.',
+  'risk.warned': '🛡 Message removed: it triggered the bot’s risk control.\n⚠️ Warning {strike} of 2: muted for {duration}. A third time means removal from the group.',
   'risk.banned': '🛡 Message removed: third risk-control violation. Removed from the group.',
   'risk.dur.1': '1 hour',
   'risk.dur.2': '24 hours',

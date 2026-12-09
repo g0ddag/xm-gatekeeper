@@ -121,7 +121,7 @@ describe('acting on a hit', () => {
     h.clock.advance(2 * 3600_000);
     await risk.onHit(GROUP, U, 2, 'spam');
     expect(h.tg.muted[1]).toEqual([GROUP, U, Math.floor(h.clock.now() / 1000) + 86_400]);
-    expect(h.tg.prompts[1]!.text).toContain('Warning 2 of 2 — muted for 24 hours');
+    expect(h.tg.prompts[1]!.text).toContain('Warning 2 of 2: muted for 24 hours');
     h.clock.advance(2 * 86_400_000);
     await risk.onHit(GROUP, U, 3, 'spam');
     expect(h.tg.banned).toEqual([[GROUP, U]]);

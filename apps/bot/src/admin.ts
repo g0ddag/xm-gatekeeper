@@ -438,7 +438,7 @@ export class Admin {
     await this.groupSettings.settings(userId, chatId, scope, args);
   }
 
-  /** /keywords — risk-control keyword list for the selected group (private chat only). */
+  /** /keywords: risk-control keyword list for the selected group (private chat only). */
   async keywords(userId: number, chatId: number, args: string): Promise<void> {
     const scope = await this.scope(userId, chatId, 'manager');
     if (scope) await this.keywordEditor.command(userId, chatId, scope.group, args);
@@ -461,7 +461,7 @@ export class Admin {
       return this.store.getGroup(groupId) ?? undefined;
     });
   }
-  /** /bannames — name-ban keyword list for the selected group (private chat only). */
+  /** /bannames: name-ban keyword list for the selected group (private chat only). */
   async banNames(userId: number, chatId: number, args: string): Promise<void> {
     const scope = await this.scope(userId, chatId, 'manager');
     if (scope) await this.keywordEditor.command(userId, chatId, scope.group, args, 'name');

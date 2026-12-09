@@ -55,7 +55,7 @@ export class KeywordEditor {
     private readonly ui: AdminPresentation,
   ) {}
 
-  /** `/keywords`, `/keywords add a, b`, `/keywords remove a` — and the same for `/bannames`. */
+  /** `/keywords`, `/keywords add a, b`, `/keywords remove a`, and the same for `/bannames`. */
   async command(userId: number, chatId: number, group: GroupRow, args: string, kind: KeywordListKind = 'message'): Promise<void> {
     const cmd = LIST[kind].command;
     // Keep new lines in the list: they separate keywords.
@@ -68,7 +68,7 @@ export class KeywordEditor {
       if (keywords.length === 0) {
         await this.ui.say(chatId, verb === 'add'
           ? adminText("Nothing added: send keywords of 1–{0} characters, separated with commas or new lines.", RISK_KEYWORD_MAX_LENGTH)
-          : adminText("Usage: {0} remove word — or tap the keyword in {1}.", cmd, cmd));
+          : adminText("Usage: {0} remove word, or tap the keyword in {1}.", cmd, cmd));
         return;
       }
       const lines: string[] = [];
@@ -124,7 +124,7 @@ export class KeywordEditor {
     }
     if (p.op === ops.cancel) {
       this.store.deleteState(inputKey(userId));
-      if (messageId !== undefined) await this.tg.editMessage(chatId, messageId, adminText("Cancelled — nothing added."), { inline_keyboard: [] }).catch(() => undefined);
+      if (messageId !== undefined) await this.tg.editMessage(chatId, messageId, adminText("Cancelled. Nothing added."), { inline_keyboard: [] }).catch(() => undefined);
       return adminText("Cancelled");
     }
     let toast: string | undefined;
@@ -161,7 +161,7 @@ export class KeywordEditor {
     }
     const about = kind === 'message'
       ? [
-          adminText("A group message (or edit) containing any keyword — including text quoted from another message — is always deleted. Strikes per person: 1st — warning and 1 h mute; 2nd — warning and 24 h mute; 3rd — banned (removed from the group). Strikes are forgotten after 30 days; /unban resets them. Messages within a minute of a strike do not add another."),
+          adminText("A group message (or edit) containing any keyword (including text quoted from another message) is always deleted. Strikes per person: 1st: warning and 1 h mute; 2nd: warning and 24 h mute; 3rd: banned (removed from the group). Strikes are forgotten after 30 days; /unban resets them. Messages within a minute of a strike do not add another."),
         ]
       : [
           adminText("Anyone whose name (first name, last name or @username) contains a keyword is banned at once, with no warning: when they ask to join (the request is declined), when they join, or when they post (the message is deleted). Use /unban to let someone back in."),
@@ -169,7 +169,7 @@ export class KeywordEditor {
     const missing = kind === 'message'
       ? (rights && !rights.delete ? ['', adminText("⚠️ I do not have the \"Delete messages\" admin right in this group yet, so nothing can be deleted. Muting and banning also need \"Ban users\".")] : [])
       : (rights && !rights.restrict ? ['', adminText("⚠️ I do not have the \"Ban users\" admin right in this group yet, so nobody can be banned.")] : []);
-    const title = kind === 'message' ? adminText("🛡 Risk control for {0}: {1}", this.ui.label(group), on ? adminText('ON') : adminText('OFF')) : adminText("🚫 Name ban list for {0} — risk control {1}", this.ui.label(group), on ? adminText('ON') : adminText('OFF'));
+    const title = kind === 'message' ? adminText("🛡 Risk control for {0}: {1}", this.ui.label(group), on ? adminText('ON') : adminText('OFF')) : adminText("🚫 Name ban list for {0} (risk control {1})", this.ui.label(group), on ? adminText('ON') : adminText('OFF'));
     const text = [
       title,
       adminText("{0}/{1} keywords.", keywords.length, RISK_KEYWORDS_PER_GROUP),
@@ -179,7 +179,7 @@ export class KeywordEditor {
       adminText("Matching ignores case, full-width letters, and spaces or punctuation inserted between letters. Group administrators are exempt."),
       ...missing,
       '',
-      keywords.length ? (pages > 1 ? adminText("Keywords (page {0} of {1}) — tap ❌ to remove one:", page + 1, pages) : adminText("Keywords — tap ❌ to remove one:")) : adminText("No keywords yet — tap ➕ Add keywords."),
+      keywords.length ? (pages > 1 ? adminText("Keywords (page {0} of {1}). Tap ❌ to remove one:", page + 1, pages) : adminText("Keywords (tap ❌ to remove one):")) : adminText("No keywords yet. Tap ➕ Add keywords."),
     ].join('\n');
     const rows: Button[][] = [
       [this.ui.button(userId, adminText("➕ Add keywords"), { op: ops.add, chat: gid })],
