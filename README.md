@@ -6,7 +6,7 @@
 
 **Self-hosted verification and anti-spam guard for Ingress Telegram communities.**
 
-[![Release](https://img.shields.io/badge/release-v0.1.0--alpha.5-0ea5e9?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-v1.0.0-0ea5e9?style=flat-square)](CHANGELOG.md)
 [![Runtime](https://img.shields.io/badge/Bun-1.4.4-f472b6?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
 [![Framework](https://img.shields.io/badge/grammY-1.48-3b82f6?style=flat-square&logo=telegram&logoColor=white)](https://grammy.dev)
 [![Database](https://img.shields.io/badge/SQLite-WAL-003b57?style=flat-square&logo=sqlite&logoColor=white)](docs/architecture.md)
@@ -22,9 +22,6 @@ XM Gatekeeper protects Ingress Telegram supergroups from automated spam and driv
 
 Newcomers remain muted until verified, or for approval-gated groups, complete their check privately before admission.
 
-> [!NOTE]
-> **Alpha Software (`v0.1.0-alpha.5`):** Evaluate XM Gatekeeper in a dedicated test bot and group before deploying to a live community. Interfaces and database schema may change prior to `1.0`.
-
 ---
 
 ## Features
@@ -34,7 +31,7 @@ Newcomers remain muted until verified, or for approval-gated groups, complete th
 - **Direct Joins & Private Join Requests:** Mutes self-joining members in-group until they pass two consecutive picture rounds, or screens join-request applicants privately with a single round after Cap verification.
 - **Risk Control & Automated Moderation:** Per-group message keyword filtering (including edits and quoted text/polls) with 3-strike escalation (`1h mute → 24h mute → ban`) plus an instant, in-memory banned-name list (`/bannames`).
 - **Raid Protection & Clean Group Chat:** One-command `/raid on` switches new arrivals to manual review; automatically removes join/leave service messages, expires group notices, and sends ban confirmations privately to administrators.
-- **Trilingual Experience:** Full support for **English**, **简体中文**, and **繁體中文** (Hong Kong Ingress terminology), persisted per user across both verification flows and administrator controls.
+- **Trilingual Experience:** Full support for **English**, **简体中文**, and **繁體中文**, persisted per user across both verification flows and administrator controls.
 - **Crash-Resilient Architecture:** Durable SQLite inbox/outbox queues, bounded outbox workers, session-bound opaque callback tokens, and startup recovery.
 
 ---

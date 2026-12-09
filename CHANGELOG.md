@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0
+
+First stable release after over a month of live community testing across the alpha series:
+
+- Self-hosted Telegram Mini App verification (Ingress faction emblem check + Cap proof-of-work) paired with pre-rendered 6-panel picture challenges supporting item-label and item-function questions.
+- Trilingual support for English, Simplified Chinese, and Traditional Chinese across verification flows, Mini App UI, and administrator notifications.
+- Per-group risk control with 3-strike message keyword escalation (`/keywords`), instant in-memory name bans (`/bannames`), raid mode (`/raid on` / `/raid off`), and clean group chat hygiene.
+- Durable SQLite inbox/outbox delivery with bounded workers, startup recovery, backup/cutover scripts (`ops/apply-release.sh`), and visible `v1.0.0` version indicator in the Mini App header and `/status` card.
+
 ## 0.1.0-alpha.5
 
 - The Mini App draws a Resistance or Enlightened emblem for each verification. Type the English name shown beside the emblem to continue.

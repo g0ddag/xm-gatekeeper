@@ -1,6 +1,6 @@
 # Deployment
 
-Use a separate bot and test group to validate this Alpha release. Back up the
+Use a separate bot and test group to validate your configuration before deploying. Back up the
 SQLite database before upgrades. First run the Quick start in the README.
 
 ## HTTPS, webhook and Cap

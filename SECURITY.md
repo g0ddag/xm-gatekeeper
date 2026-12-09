@@ -1,6 +1,6 @@
 # Security
 
-This is Alpha software. Evaluate it in a test group before deployment. A solved
+Evaluate XM Gatekeeper in a test group before deploying to a live community. A solved
 challenge does not establish identity or guarantee protection against automation.
 The bundled shape images are development fixtures, not a robust production CAPTCHA.
 

@@ -8,6 +8,6 @@
   "dependencies": {
     "@guard/core": "workspace:*"
   },
-  "version": "0.1.0-alpha.5",
+  "version": "1.0.0",
   "license": "MIT"
 }

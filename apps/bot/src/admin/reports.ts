@@ -1,3 +1,4 @@
+import botPkg from '../../package.json' with { type: 'json' };
 import { adminText } from '../admin-locale';
 import type { Clock } from '@guard/core';
 import type { GroupRow, Store } from '@guard/database';
@@ -163,6 +164,8 @@ export class AdminReports {
       adminText("✅ Passed: <b>{0}</b>", c.approved ?? 0),
       adminText("🚫 Declined: <b>{0}</b>", c.declined ?? 0),
       adminText("↪️ Left or handled by others: <b>{0}</b>", c.external_resolution ?? 0),
+      '',
+      `<code>XM Gatekeeper v${esc(botPkg.version)}</code>`,
     ].join('\n');
     const go = (label: string, to: string) => this.button(userId, label, { op: 'st', chat: gid, to });
     const rows: Button[][] = [
