@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.jpg" width="180" alt="XM Gatekeeper logo">
+<img src="docs/logo.png" width="180" alt="XM Gatekeeper logo">
 
 # XM Gatekeeper
 
