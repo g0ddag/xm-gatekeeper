@@ -73,4 +73,4 @@ agent's results before enabling the guard in a live community.
 
 ## Reproducing the README screenshots
 
-Run `bun scripts/screenshot-pages.ts /tmp/xm-pages` and open `home.html`, `faction.html` and `cap.html` from that directory in Chromium. Capture each at a 430 × 932 viewport with device scale factor 1 and a font that supports Chinese. The fixtures use the real page renderer and local Cap widget with synthetic verification responses.
+Run `bun scripts/screenshot-pages.ts /tmp/xm-pages` and open `home.html`, `faction.html`, `faction-enlightened.html` and `cap.html` from that directory in Chromium. Capture each at a 430 × 932 viewport with device scale factor 1 and a font that supports Chinese. The fixtures use the real page renderer and local Cap widget with synthetic verification responses.

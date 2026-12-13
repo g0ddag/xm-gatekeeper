@@ -42,13 +42,15 @@ Newcomers remain muted until verified, or for approval-gated groups, complete th
 <table>
   <tr>
     <th align="center">Welcome · English</th>
-    <th align="center">Faction Check · 繁體中文</th>
+    <th align="center">Faction Check · Resistance draw</th>
+    <th align="center">Faction Check · Enlightened draw</th>
     <th align="center">Browser Check · 简体中文</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="240" alt="Welcome page with English selected"></td>
-    <td align="center"><img src="docs/screenshots/faction.png" width="240" alt="Traditional Chinese faction check with emblem and text input"></td>
-    <td align="center"><img src="docs/screenshots/cap.png" width="240" alt="Simplified Chinese browser verification with Cap widget"></td>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Welcome page with English selected"></td>
+    <td align="center"><img src="docs/screenshots/faction.png" width="200" alt="Traditional Chinese faction check that drew the Resistance emblem"></td>
+    <td align="center"><img src="docs/screenshots/faction-enlightened.png" width="200" alt="Traditional Chinese faction check that drew the Enlightened emblem"></td>
+    <td align="center"><img src="docs/screenshots/cap.png" width="200" alt="Simplified Chinese browser verification with Cap widget"></td>
   </tr>
 </table>
 </div>
