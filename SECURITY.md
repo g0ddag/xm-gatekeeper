@@ -12,6 +12,6 @@ retention and privacy obligations for your community before use. Avoid debug
 logging in public or shared environments.
 
 For a vulnerability, use GitHub private vulnerability reporting if enabled, or
-contact the maintainer at dev@goddag.net. Do not include live tokens, user data or
+contact the maintainer at hello@anom.vc. Do not include live tokens, user data or
 exploit details in a public issue. Reports should include the version, affected
 path and a minimal reproduction with synthetic data.
