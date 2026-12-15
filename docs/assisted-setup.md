@@ -7,7 +7,7 @@ not in the prompt, a public issue or a committed file.
 
 ```text
 Help me install and configure XM Gatekeeper from:
-https://github.com/g0ddag/xm-gatekeeper
+https://github.com/anomvc/xm-gatekeeper
 
 My setup:
 - Target machine or SSH alias: <local machine or SSH alias>
