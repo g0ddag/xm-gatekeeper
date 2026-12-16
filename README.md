@@ -159,7 +159,7 @@ Promote the bot to **Administrator** in your supergroup with these three permiss
 ### 1. Install Dependencies & Build the Image Bank
 
 ```sh
-git clone https://github.com/anomvc/xm-gatekeeper.git
+git clone https://github.com/ngaicde/xm-gatekeeper.git
 cd xm-gatekeeper
 
 bun install --frozen-lockfile
